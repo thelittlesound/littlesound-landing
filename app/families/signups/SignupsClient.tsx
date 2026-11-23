@@ -129,9 +129,9 @@ export default function SignupsClient({
                 const hot = c.stage === 'open' || c.stage === 'week';
                 return (
                   <article key={`${id}|${c.time ?? ''}`} className="bg-white rounded-[20px] p-4 flex gap-3.5 shadow-[0_2px_16px_rgba(10,74,90,0.09)]">
-                    <div className={`w-14 shrink-0 rounded-[14px] flex flex-col items-center justify-center py-2 ${hot ? 'bg-teal-800 text-white' : 'bg-cream-500 text-teal-800'}`}>
+                    <div className={`w-14 h-16 self-start shrink-0 rounded-[14px] flex flex-col items-center justify-center gap-0.5 ${hot ? 'bg-teal-800 text-white' : 'bg-cream-500 text-teal-800'}`}>
                       <span className="text-[11px] font-semibold tracking-[0.1em]">{c.mon}</span>
-                      <span className="font-display text-[28px] font-medium leading-none">{c.day}</span>
+                      <span className="text-[24px] font-semibold leading-none tabular-nums">{c.day}</span>
                     </div>
                     <div className="flex flex-col gap-1 flex-1 min-w-0">
                       <h3 className="text-[15px] font-semibold leading-snug text-text-dark">
