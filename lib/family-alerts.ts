@@ -90,6 +90,8 @@ export function buildAlertEmail(opts: {
   alerts: Alert[];
   dashboardUrl: string;
   unsubscribeUrl: string | null;
+  /** Little Sound Plus: alerts also cover listings that fit their kids. */
+  plus?: boolean;
 }): { subject: string; html: string } {
   const alerts = [...opts.alerts].sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
   const one = alerts.length === 1 ? alerts[0] : null;
@@ -117,9 +119,9 @@ export function buildAlertEmail(opts: {
     .join('');
   const hi = opts.firstName ? `Hi ${esc(opts.firstName)},` : 'Hi there,';
   const footer = opts.unsubscribeUrl
-    ? `<p style="font-size:12px;color:#7A9AAA;margin-top:24px;">You're getting this because you saved these activities on Little Sound. <a href="${esc(opts.unsubscribeUrl)}" style="color:#7A9AAA;">Turn off these emails</a>.</p>`
+    ? `<p style="font-size:12px;color:#7A9AAA;margin-top:24px;">You're getting this because ${opts.plus ? 'you saved these activities or they fit your kids (Little Sound Plus)' : 'you saved these activities on Little Sound'}. <a href="${esc(opts.unsubscribeUrl)}" style="color:#7A9AAA;">Turn off these emails</a>.</p>`
     : '';
-  const body = `<p>${hi}</p><p>Here's what's coming up for the activities you saved:</p><ul style="padding-left:18px;margin:16px 0;">${items}</ul>${footer}`;
+  const body = `<p>${hi}</p><p>${opts.plus ? "Here's what's coming up for your saved activities and programs that fit your kids:" : "Here's what's coming up for the activities you saved:"}</p><ul style="padding-left:18px;margin:16px 0;">${items}</ul>${footer}`;
   return {
     subject,
     html: emailShell(one && one.kind.startsWith('reg') ? 'Registration reminder' : 'Updates for your family', body, {

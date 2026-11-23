@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { formatTime, type DateItem } from '@/lib/activity-dates';
 import { kidColor, kidLabel, overlaps, type Kid } from '@/lib/calendar-grid';
 import {
@@ -85,6 +85,7 @@ export default function FamilyRhythm({
   onAssign,
   onSwitch,
   onReminder,
+  afterGreeting = null,
 }: {
   firstName: string;
   hour: number;
@@ -101,6 +102,7 @@ export default function FamilyRhythm({
   onAssign: (activityId: string, key: string, kidId: string | null) => void;
   onSwitch: (activityId: string, fromKey: string, toKey: string, kidId: string | null) => void;
   onReminder: (activityId: string, date: string, on: boolean) => void;
+  afterGreeting?: ReactNode;
 }) {
   const data: RhythmData = useMemo(() => ({ activities, sessions, registrations, picks, kids }), [activities, sessions, registrations, picks, kids]);
   const [weekOffset, setWeekOffset] = useState(0);
@@ -176,6 +178,9 @@ export default function FamilyRhythm({
         {greeting(hour)}{firstName ? `, ${firstName}` : ''}<span className="text-gold">.</span>
       </h1>
       <p className="font-display italic text-[20px] sm:text-[23px] text-text-mid leading-snug max-w-[620px] mb-7">{summary}</p>
+
+      {/* Your plan (Plus), when shown: after the greeting, before the week */}
+      {afterGreeting}
 
       {/* Breathing room */}
       {kids.length > 0 ? (

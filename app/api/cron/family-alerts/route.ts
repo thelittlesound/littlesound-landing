@@ -7,6 +7,10 @@ import { buildAlertEmail, planFamily, type PickUpdate } from '@/lib/family-alert
 import type { CalendarActivity } from '@/lib/family-calendar';
 import { sendEmail } from '@/lib/notify';
 import { SITE_URL } from '@/lib/site';
+import { hasPlus } from '@/lib/billing';
+import { browsableKids } from '@/lib/kid-match';
+import { signupOpenings } from '@/lib/plus';
+import { getSignupCatalog } from '@/lib/plus-server';
 
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -18,7 +22,9 @@ export const dynamic = 'force-dynamic';
 //      runs for every family, so calendar feeds stay right even for families
 //      who turned emails off.
 //   2. One email per family (with email alerts on) covering registration
-//      openings within a week / today and the changes above. Each alert is
+//      openings within a week / today and the changes above. Plus families
+//      (lib/plus.ts) also hear about openings for any listing that fits a
+//      child, saved or not. Each alert is
 //      logged in family_alert_log so it's never sent twice.
 // Requires "Authorization: Bearer <CRON_SECRET>" (middleware lets /api/cron
 // past the site password).
@@ -29,6 +35,7 @@ interface ProfileRow {
   first_name: string | null;
   email: string | null;
   email_alerts: boolean | null;
+  kids?: unknown;
 }
 interface SavedRow {
   user_id: string;
@@ -81,17 +88,40 @@ export async function GET(request: NextRequest) {
     list.push(p);
     picksByUser.set(p.user_id, list);
   }
-  const userIds = [...savedByUser.keys()];
+  // Plus families (testers or paying). The table may not exist yet: then none.
+  const { data: billingRows } = await supabaseAdmin.from('family_billing').select('user_id, plus_tester, stripe_status');
+  const plusUsers = new Set(
+    ((billingRows ?? []) as { user_id: string; plus_tester: boolean | null; stripe_status: string | null }[])
+      .filter((b) => hasPlus(b))
+      .map((b) => b.user_id)
+  );
+
+  const userIds = [...new Set([...savedByUser.keys(), ...plusUsers])];
   if (!userIds.length) return NextResponse.json({ families: 0, emails: 0 });
 
   const activityIds = [...new Set(((savedRows ?? []) as SavedRow[]).map((r) => r.activity_id))];
-  const dates = await getDatesByActivity(activityIds);
+  const dates = await getDatesByActivity(plusUsers.size ? undefined : activityIds);
 
   const { data: profileRows } = await supabaseAdmin
     .from('profiles')
-    .select('id, first_name, email, email_alerts')
+    .select('id, first_name, email, email_alerts, kids')
     .in('id', userIds);
   const profiles = new Map(((profileRows ?? []) as ProfileRow[]).map((p) => [p.id, p]));
+
+  // Plus: listings that fit each child join that family's alert list.
+  const catalog = plusUsers.size ? await getSignupCatalog() : [];
+  const fittingByUser = new Map<string, CalendarActivity[]>();
+  for (const userId of plusUsers) {
+    const saved = savedByUser.get(userId) ?? [];
+    const savedIds = new Map(saved.map((a) => [a.activityId, null as string | null]));
+    const { openings } = signupOpenings({ activities: catalog, kids: browsableKids(profiles.get(userId)?.kids), dates, saved: savedIds, today });
+    const extra = new Map<string, CalendarActivity>();
+    for (const o of openings) {
+      if (o.saved || extra.has(o.activityId)) continue;
+      extra.set(o.activityId, { activityId: o.activityId, title: o.title, provider: o.provider, website: o.website, neighborhood: o.neighborhood });
+    }
+    fittingByUser.set(userId, [...extra.values()]);
+  }
 
   let updated = 0;
   let emails = 0;
@@ -99,7 +129,7 @@ export async function GET(request: NextRequest) {
   for (const userId of userIds) {
     const plan = planFamily({
       today,
-      saved: savedByUser.get(userId) ?? [],
+      saved: [...(savedByUser.get(userId) ?? []), ...(fittingByUser.get(userId) ?? [])],
       picks: picksByUser.get(userId) ?? [],
       dates,
       reminders: remindersByUser.get(userId),
@@ -133,6 +163,7 @@ export async function GET(request: NextRequest) {
       alerts: due,
       dashboardUrl: `${SITE_URL}/families/dashboard`,
       unsubscribeUrl: unsubscribeUrl(userId),
+      plus: plusUsers.has(userId),
     });
     const ok = await sendEmail({ to: profile.email, toName: profile.first_name ?? '', subject, html });
     if (!ok) continue; // not logged, so it's tried again tomorrow

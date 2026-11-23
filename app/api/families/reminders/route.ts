@@ -3,11 +3,13 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { createSupabaseServerClient } from '@/lib/supabase-server';
 import { getDatesByActivity } from '@/lib/activity-dates-server';
 import { seattleToday } from '@/lib/activity-dates';
+import { getPlan } from '@/lib/billing-server';
 
 export const dynamic = 'force-dynamic';
 
-// "Remind me" on the Signup radar: turn the day-before + morning-of email on
-// or off for one registration opening of a saved activity.
+// "Remind me" on the Signup radar (saved activities) and, for Plus families,
+// on Signups opening (any listing): turn the day-before + morning-of email on
+// or off for one registration opening.
 export async function POST(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
   const {
@@ -37,7 +39,7 @@ export async function POST(request: NextRequest) {
     .eq('user_id', user.id)
     .eq('activity_id', activityId)
     .maybeSingle();
-  if (!saved) return NextResponse.json({ error: 'Save this activity first.' }, { status: 404 });
+  if (!saved && !(await getPlan(user.id)).plus) return NextResponse.json({ error: 'Save this activity first.' }, { status: 404 });
 
   const today = seattleToday();
   const items = (await getDatesByActivity([activityId])).get(activityId) ?? [];

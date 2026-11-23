@@ -6,13 +6,19 @@ import { describeItem } from '@/lib/date-agent-logic';
 import { sessionKey, upcomingSessions } from '@/lib/family-calendar';
 import { feedUrl, getKids, getOrCreateFeedToken, getPicks } from '@/lib/family-calendar-server';
 import { supabaseAdmin } from '@/lib/supabase';
+import { getPlan } from '@/lib/billing-server';
+import { loadBudget, loadSignups } from '@/lib/plus-server';
+import { headlineSeason, money, openingWhen, seasonName, soonCount } from '@/lib/plus';
+import { kidColor, kidLabel, type Kid as CalendarKid } from '@/lib/calendar-grid';
+import { SOFT } from './rhythm-ui';
+import type { PlanSummary } from './PlanPanel';
 import DashboardClient, { type CalendarData, type Profile, type SavedActivity } from './DashboardClient';
 
 // Always render fresh — avoids ever serving a router-cached snapshot from
 // before a profile update or sign-in.
 export const dynamic = 'force-dynamic';
 
-export default async function FamilyDashboardPage() {
+export default async function FamilyDashboardPage({ searchParams }: { searchParams?: { plus?: string } }) {
   const supabase = await createSupabaseServerClient();
 
   const {
@@ -70,7 +76,9 @@ export default async function FamilyDashboardPage() {
   };
 
 
-  return <DashboardClient profile={initialProfile} savedActivities={savedActivities} dateLines={dateLines} calendar={calendar} />;
+  const plan = await loadPlanSummary(user.id, calendar?.kids ?? [], searchParams?.plus === 'welcome');
+
+  return <DashboardClient profile={initialProfile} savedActivities={savedActivities} dateLines={dateLines} calendar={calendar} plan={plan} />;
 }
 
 // Calendar data (service-role reads, scoped to this user). If the calendar
@@ -120,4 +128,44 @@ async function loadCalendar(userId: string, savedIds: string[]): Promise<Calenda
         anchor: p.created_at.slice(0, 10),
       })),
   };
+}
+
+// "Your plan" panel: null when Plus isn't shown to this family (before launch:
+// only Plus families and admins see it). Plus families also get the tile numbers.
+async function loadPlanSummary(userId: string, kids: CalendarKid[], welcome: boolean): Promise<PlanSummary | null> {
+  const plan = await getPlan(userId);
+  if (!plan.visible) return null;
+  const summary: PlanSummary = { plus: plan.plus, tester: plan.tester, lookup: plan.lookup, renews: plan.renews, welcome: welcome && plan.plus, signups: null, budget: null };
+  if (!plan.plus) return summary;
+  const today = seattleToday();
+  const nameOf = (id: string) => {
+    const i = kids.findIndex((k) => k.id === id);
+    return i >= 0 ? kidLabel(kids[i], i) : '';
+  };
+  try {
+    const [s, b] = await Promise.all([loadSignups(userId, { today }), loadBudget(userId, { today })]);
+    const next = s.openings.find((o) => o.stage === 'week' || o.stage === 'month') ?? null;
+    summary.signups = {
+      soon: soonCount(s.openings),
+      next: next
+        ? { title: next.title, when: openingWhen(next.date, next.time, today), kids: next.kidIds.map(nameOf).filter(Boolean).join(' and ') || 'your family' }
+        : null,
+    };
+    const season = headlineSeason(b.seasons);
+    if (season) {
+      summary.budget = {
+        season: seasonName(season.key),
+        kids: season.kids
+          .filter((k) => k.items.length)
+          .map((k) => {
+            const color = kidColor(kids, k.kidKey);
+            return { name: k.name, total: money(k.totalCents), color, ink: (SOFT[color] ?? SOFT['#6B7F8A']).ink };
+          }),
+        notCounted: season.notCounted,
+      };
+    }
+  } catch (e) {
+    console.error('plan summary error:', e);
+  }
+  return summary;
 }

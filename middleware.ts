@@ -11,7 +11,7 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 // their dashboard instead.
 const PORTALS = [
   {
-    protectedRoutes: ['/families/dashboard'],
+    protectedRoutes: ['/families/dashboard', '/families/plus', '/families/signups', '/families/budget'],
     authRoutes: ['/families/login', '/families/signup'],
     loginPath: '/families/login',
     dashboardPath: '/families/dashboard',

@@ -11,6 +11,7 @@ import type { DateItem } from '@/lib/activity-dates';
 import { INTERESTS, NEIGHBORHOODS } from '@/lib/family-profile';
 import { normalizeInterests } from '@/lib/categories';
 import SavedList from './SavedList';
+import PlanPanel, { type PlanSummary } from './PlanPanel';
 import { LineIcon } from '@/app/components/LineIcon';
 
 interface Kid {
@@ -67,11 +68,13 @@ export default function DashboardClient({
   savedActivities,
   dateLines,
   calendar,
+  plan = null,
 }: {
   profile: Profile;
   savedActivities: SavedActivity[];
   dateLines: Record<string, string>;
   calendar: CalendarData | null;
+  plan?: PlanSummary | null;
 }) {
   const router = useRouter();
 
@@ -305,6 +308,8 @@ export default function DashboardClient({
           </div>
         )}
 
+        {!calendar && plan && <PlanPanel plan={plan} />}
+
         {/* Family Rhythm */}
         {calendar && (
           <>
@@ -334,6 +339,7 @@ export default function DashboardClient({
               onAssign={(a, k, kid) => pickAction(a, k, 'assign', kid)}
               onSwitch={switchSession}
               onReminder={setReminder}
+              afterGreeting={plan ? <PlanPanel plan={plan} /> : null}
             />
             {calError && (
               <p className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-[420px] z-50 rounded-[14px] bg-error text-white text-[14px] px-4 py-3 shadow-lg" role="alert">
