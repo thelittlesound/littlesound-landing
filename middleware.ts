@@ -40,7 +40,9 @@ const GATE_COOKIE = 'ls_site_access';
 // /api/calendar: calendar apps fetch a family's feed with only the long
 // random token in the link. /api/families/alerts/unsubscribe: the signed
 // one-click link in alert emails must work from any device.
-const GATE_EXEMPT_PATHS = ['/unlock', '/api/site-gate', '/api/cron', '/api/calendar', '/api/families/alerts/unsubscribe'];
+// /api/stripe/webhook: Stripe can't type the password; the route checks
+// Stripe's signature instead.
+const GATE_EXEMPT_PATHS = ['/unlock', '/api/site-gate', '/api/cron', '/api/calendar', '/api/families/alerts/unsubscribe', '/api/stripe/webhook'];
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
