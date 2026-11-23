@@ -82,8 +82,10 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   for (const portal of PORTALS) {
-    const isProtected = portal.protectedRoutes.some((route) => path.startsWith(route));
-    const isAuthRoute = portal.authRoutes.some((route) => path.startsWith(route));
+    // Whole path segments only: /families/signups is not the /families/signup page.
+    const under = (route: string) => path === route || path.startsWith(`${route}/`);
+    const isProtected = portal.protectedRoutes.some(under);
+    const isAuthRoute = portal.authRoutes.some(under);
 
     if (isProtected && !user) {
       const redirectUrl = new URL(portal.loginPath, request.url);

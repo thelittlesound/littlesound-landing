@@ -159,7 +159,7 @@ async function loadPlanSummary(userId: string, kids: CalendarKid[], welcome: boo
           .filter((k) => k.items.length)
           .map((k) => {
             const color = kidColor(kids, k.kidKey);
-            return { name: k.name, total: money(k.totalCents), color, ink: (SOFT[color] ?? SOFT['#6B7F8A']).ink };
+            return { name: k.kidKey === 'family' ? 'Family' : k.name, total: money(k.totalCents), color, ink: (SOFT[color] ?? SOFT['#6B7F8A']).ink };
           }),
         notCounted: season.notCounted,
       };
