@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createSupabaseBrowserClient } from '@/lib/supabase-browser';
+import { LineIcon } from '@/app/components/LineIcon';
+import type { PayoutStage } from '@/lib/payouts';
 
 export interface ProviderProfile {
   first_name: string;
@@ -53,10 +55,13 @@ export default function ProviderDashboardClient({
   profile,
   listings,
   claims,
+  payouts = null,
 }: {
   profile: ProviderProfile;
   listings: Listing[];
   claims: ClaimRequest[];
+  /** Payout setup, when open to this provider (admin-only until launch). */
+  payouts?: { stage: PayoutStage; plan: string | null } | null;
 }) {
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
@@ -110,6 +115,31 @@ export default function ProviderDashboardClient({
             Claim an existing listing
           </Link>
         </div>
+
+        {/* Get paid through Little Sound (Stripe Connect) */}
+        {payouts && (
+          <a
+            href="/providers/payouts"
+            className="mb-8 bg-white border border-cream-700 rounded-[20px] p-5 flex gap-3.5 items-center shadow-[0_2px_16px_rgba(10,74,90,0.06)] hover:border-blue-grey-300 transition-colors"
+          >
+            <span className="w-12 h-12 rounded-pill border border-cream-700 bg-cream-300 flex items-center justify-center shrink-0">
+              <LineIcon name="tag" size={24} color="#A8865A" />
+            </span>
+            <span className="flex flex-col gap-0.5 flex-1 min-w-0">
+              <span className="text-[16px] font-semibold text-text-dark">Get paid through Little Sound</span>
+              <span className="text-[14px] leading-snug text-text-mid">
+                {payouts.stage === 'ready'
+                  ? 'Payouts are ready.'
+                  : payouts.stage === 'review'
+                  ? 'Stripe is checking your details.'
+                  : payouts.stage === 'none' && !payouts.plan
+                  ? 'Choose a plan and set up payouts. You pay only when a family registers.'
+                  : 'Finish your payout details with Stripe.'}
+              </span>
+            </span>
+            <LineIcon name="go" size={22} color="#A8865A" className="shrink-0" />
+          </a>
+        )}
 
         {/* Claim requests in review / turned down */}
         {claims.length > 0 && (

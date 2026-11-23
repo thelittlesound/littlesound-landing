@@ -17,7 +17,7 @@ const PORTALS = [
     dashboardPath: '/families/dashboard',
   },
   {
-    protectedRoutes: ['/providers/dashboard', '/providers/listings', '/providers/claim'],
+    protectedRoutes: ['/providers/dashboard', '/providers/listings', '/providers/claim', '/providers/payouts'],
     authRoutes: ['/providers/login', '/providers/signup'],
     loginPath: '/providers/login',
     dashboardPath: '/providers/dashboard',

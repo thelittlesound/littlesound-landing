@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase-server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { resolveListings } from '@/lib/claimable';
+import { getPayoutRow, payoutsOpenFor, rowStatus } from '@/lib/payouts-server';
 import ProviderDashboardClient, { type Listing, type ProviderProfile, type ClaimRequest } from './ProviderDashboardClient';
 
 // Always render fresh — this page shows live listing status, so it should
@@ -61,5 +62,12 @@ export default async function ProviderDashboardPage() {
     phone: profileRow?.phone ?? '',
   };
 
-  return <ProviderDashboardClient profile={profile} listings={(listingsRow as Listing[]) ?? []} claims={claims} />;
+  // Payout setup card: admin-only until launch (lib/payouts-server.ts).
+  let payouts: { stage: ReturnType<typeof rowStatus>['stage']; plan: string | null } | null = null;
+  if (await payoutsOpenFor(user.id)) {
+    const row = await getPayoutRow(user.id);
+    payouts = { stage: rowStatus(row).stage, plan: row?.plan ?? null };
+  }
+
+  return <ProviderDashboardClient profile={profile} listings={(listingsRow as Listing[]) ?? []} claims={claims} payouts={payouts} />;
 }
