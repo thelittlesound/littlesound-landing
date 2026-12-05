@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { seattleToday, type DateItem } from '@/lib/activity-dates';
 import { describeItem } from '@/lib/date-agent-logic';
 import DiscoveryPanel from './DiscoveryPanel';
-import { NEIGHBORHOOD_CHOICES } from '@/lib/discovery-logic';
+import SuggestionsInbox, { type Suggestion } from './SuggestionsInbox';
 
 interface ListingStatus {
   activityId: string;
@@ -28,24 +28,6 @@ interface Draft {
   reason: string | null;
   sourceUrls: string[];
   current: DateItem[];
-}
-interface Suggestion {
-  id: string;
-  business: string | null;
-  title: string;
-  category: string | null;
-  age_min: number | null;
-  age_max: number | null;
-  price: number | null;
-  price_unit: string | null;
-  description: string | null;
-  website: string | null;
-  neighborhood: string | null;
-  items: DateItem[];
-  found_on?: string | null;
-  level?: string | null;
-  serves?: string | null;
-  source_url?: string | null;
 }
 interface Overview {
   listings: ListingStatus[];
@@ -104,13 +86,7 @@ export default function AgentPanel({ onToast }: { onToast: (msg: string, ok: boo
   const [log, setLog] = useState<LogLine[]>([]);
   const [acting, setActing] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
-  const [confirmBulk, setConfirmBulk] = useState<'add' | 'clear' | null>(null);
-  const [bulk, setBulk] = useState<{ action: 'add' | 'clear'; done: number; total: number } | null>(null);
   const [forceAI, setForceAI] = useState(false);
-  // Corrections typed on suggestion cards (neighborhood, ages), sent with Add.
-  const [edits, setEdits] = useState<Record<string, { neighborhood?: string; age_min?: string; age_max?: string }>>({});
-  const setEdit = (id: string, field: 'neighborhood' | 'age_min' | 'age_max', value: string) =>
-    setEdits((all) => ({ ...all, [id]: { ...all[id], [field]: value } }));
   const stopRef = useRef(false);
   const today = seattleToday();
 
@@ -195,55 +171,13 @@ export default function AgentPanel({ onToast }: { onToast: (msg: string, ok: boo
     }
   }
 
-  // Adds (or clears) every pending suggestion, 3 at a time, through the
-  // same endpoint as a single click (which claims each one first, so nothing
-  // is added twice).
-  async function bulkSuggestions(action: 'add' | 'clear') {
-    if (!data) return;
-    const queue = data.suggestions.map((s) => s.id);
-    setConfirmBulk(null);
-    setBulk({ action, done: 0, total: queue.length });
-    let next = 0;
-    let added = 0;
-    let failed = 0;
-    let signedOut = false;
-    const worker = async () => {
-      while (!signedOut && next < queue.length) {
-        const id = queue[next++];
-        try {
-          const res = await fetch(`/api/admin/agent/suggestions/${id}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            // Corrections typed on a card (neighborhood, ages) go with Add all too.
-            body: JSON.stringify(action === 'add' && edits[id] ? { action, edits: edits[id] } : { action }),
-          });
-          if (res.status === 401) signedOut = true;
-          if (res.ok) added += 1;
-          else if (res.status !== 409) failed += 1; // 409 = already handled
-        } catch {
-          failed += 1;
-        }
-        setBulk((b) => (b ? { ...b, done: b.done + 1 } : b));
-      }
-    };
-    await Promise.all([worker(), worker(), worker()]);
-    setBulk(null);
-    toastRef.current(
-      signedOut
-        ? 'Signed out — sign in again to finish'
-        : `${action === 'add' ? 'Added' : 'Cleared'} ${added} suggestion${added === 1 ? '' : 's'}${action === 'add' ? ' to Discover' : ''}${failed ? ` · ${failed} failed (still in the list)` : ''}`,
-      !signedOut && failed === 0
-    );
-    load();
-  }
-
   async function act(kind: 'drafts' | 'suggestions', id: string, action: string, okMsg: string) {
     setActing(id + action);
     try {
       const res = await fetch(`/api/admin/agent/${kind}/${id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(kind === 'suggestions' && action === 'add' && edits[id] ? { action, edits: edits[id] } : { action }),
+        body: JSON.stringify({ action }),
       });
       const r = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(r.error || 'Failed');
@@ -440,151 +374,8 @@ export default function AgentPanel({ onToast }: { onToast: (msg: string, ok: boo
       {/* Discovery agent: web searches by sport × area → Suggestions */}
       <DiscoveryPanel onNewSuggestions={load} />
 
-      {/* Suggestions */}
-      <div className={card}>
-        <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
-          <div>
-            <h3 className="text-sm font-semibold text-text-dark mb-1">Suggested new listings ({data.suggestions.length})</h3>
-            <datalist id="ls-neighborhoods">
-              {NEIGHBORHOOD_CHOICES.map((n) => <option key={n} value={n} />)}
-            </datalist>
-            <p className="text-xs text-text-muted">Kids&apos; programs the agents found (on provider sites, or by web search) that aren&apos;t on Little Sound yet. Adding one puts it on Discover (claimable by the provider later), and the date agent then reads its site for dates.</p>
-          </div>
-          {data.suggestions.length > 1 &&
-            (bulk ? (
-              <p className="text-sm text-teal-800 font-medium">
-                {bulk.action === 'add' ? 'Adding' : 'Clearing'} {bulk.done} of {bulk.total}…
-              </p>
-            ) : confirmBulk ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm text-text-dark">
-                  {confirmBulk === 'add'
-                    ? `Put all ${data.suggestions.length} on Discover?`
-                    : `Clear all ${data.suggestions.length}? The agent can suggest real programs again next time it reads their sites.`}
-                </span>
-                <button
-                  onClick={() => bulkSuggestions(confirmBulk)}
-                  className="bg-teal-800 text-white rounded-full px-4 py-1.5 text-sm font-semibold hover:bg-teal-700"
-                >
-                  {confirmBulk === 'add' ? 'Yes, add all' : 'Yes, clear all'}
-                </button>
-                <button
-                  onClick={() => setConfirmBulk(null)}
-                  className="border border-cream-700 text-text-mid rounded-full px-4 py-1.5 text-sm hover:border-blue-grey-300"
-                >
-                  Cancel
-                </button>
-              </div>
-            ) : (
-              <div className="flex gap-2 shrink-0">
-                <button
-                  onClick={() => setConfirmBulk('add')}
-                  disabled={!!acting}
-                  className="bg-teal-800 text-white rounded-full px-4 py-1.5 text-sm font-semibold hover:bg-teal-700 disabled:opacity-50"
-                >
-                  Add all {data.suggestions.length}
-                </button>
-                <button
-                  onClick={() => setConfirmBulk('clear')}
-                  disabled={!!acting}
-                  className="border border-cream-700 text-text-mid rounded-full px-4 py-1.5 text-sm hover:border-blue-grey-300 disabled:opacity-50"
-                >
-                  Clear all
-                </button>
-              </div>
-            ))}
-        </div>
-        {data.suggestions.length === 0 ? (
-          <p className="text-sm text-text-muted">None right now.</p>
-        ) : (
-          <div className="grid sm:grid-cols-2 gap-3">
-            {data.suggestions.map((s) => (
-              <div key={s.id} className="border border-cream-700 rounded-xl p-4">
-                <p className="font-semibold text-text-dark">{s.title}</p>
-                <p className="text-xs text-text-muted mb-2">
-                  {[s.business, s.category, s.neighborhood].filter(Boolean).join(' · ')}
-                  {s.age_min != null ? ` · Ages ${s.age_min}–${s.age_max ?? s.age_min}` : ''}
-                  {s.price != null ? ` · $${s.price}${s.price_unit ? `/${s.price_unit}` : ''}` : ''}
-                </p>
-                {(s.found_on?.startsWith('search:') || s.level) && (
-                  <p className="text-[11px] text-teal-800 mb-1">
-                    {[s.found_on?.startsWith('search:') ? 'Found by web search' : null, s.level === 'club' ? 'Club · tryouts' : s.level === 'rec' ? 'Rec · everyone plays' : null]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                )}
-                {s.description && <p className="text-sm text-text-mid mb-2">{s.description}</p>}
-                {s.serves && <p className="text-xs text-text-mid mb-2"><span className="font-semibold">Who can join:</span> {s.serves}</p>}
-                {s.source_url && s.source_url !== s.website && (
-                  <a href={s.source_url} target="_blank" rel="noopener noreferrer" className="text-xs text-teal-700 underline break-all block mb-1">
-                    Facts from: {s.source_url.replace(/^https?:\/\//, '')}
-                  </a>
-                )}
-                <div className="flex flex-wrap items-end gap-2 mb-2">
-                  <label className="flex flex-col gap-1 text-[11px] font-semibold text-text-mid">
-                    Neighborhood
-                    <input
-                      list="ls-neighborhoods"
-                      value={edits[s.id]?.neighborhood ?? s.neighborhood ?? ''}
-                      onChange={(ev) => setEdit(s.id, 'neighborhood', ev.target.value)}
-                      placeholder="Not confirmed"
-                      className={`w-44 rounded-lg border px-2 py-1 text-sm font-normal text-text-dark ${(edits[s.id]?.neighborhood ?? s.neighborhood) ? 'border-cream-700' : 'border-warning bg-warning-light'}`}
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1 text-[11px] font-semibold text-text-mid">
-                    Ages
-                    <span className="flex items-center gap-1 font-normal">
-                      <input
-                        type="number" min={0} max={18} aria-label="Youngest age"
-                        value={edits[s.id]?.age_min ?? (s.age_min ?? '')}
-                        onChange={(ev) => setEdit(s.id, 'age_min', ev.target.value)}
-                        className="w-14 rounded-lg border border-cream-700 px-2 py-1 text-sm text-text-dark"
-                      />
-                      –
-                      <input
-                        type="number" min={0} max={18} aria-label="Oldest age"
-                        value={edits[s.id]?.age_max ?? (s.age_max ?? '')}
-                        onChange={(ev) => setEdit(s.id, 'age_max', ev.target.value)}
-                        className="w-14 rounded-lg border border-cream-700 px-2 py-1 text-sm text-text-dark"
-                      />
-                    </span>
-                  </label>
-                </div>
-                {!(edits[s.id]?.neighborhood ?? s.neighborhood) && (
-                  <p className="text-xs text-gold-deep mb-2">Location not confirmed: set the neighborhood before adding.</p>
-                )}
-                {s.items.length > 0 && (
-                  <ul className="text-sm text-text-dark mb-2 space-y-0.5">
-                    {s.items.slice(0, 5).map((i, k) => <li key={k}>{describeItem(i, today)}</li>)}
-                    {s.items.length > 5 && <li className="text-text-muted">+{s.items.length - 5} more</li>}
-                  </ul>
-                )}
-                {s.website && (
-                  <a href={s.website} target="_blank" rel="noopener noreferrer" className="text-xs text-teal-700 underline break-all block mb-3">
-                    {s.website.replace(/^https?:\/\//, '')}
-                  </a>
-                )}
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => act('suggestions', s.id, 'add', `Added "${s.title}" to Discover`)}
-                    disabled={!!acting || !!bulk}
-                    className="bg-teal-800 text-white rounded-full px-4 py-1.5 text-sm font-semibold hover:bg-teal-700 disabled:opacity-50"
-                  >
-                    {acting === s.id + 'add' ? '…' : 'Add listing'}
-                  </button>
-                  <button
-                    onClick={() => act('suggestions', s.id, 'dismiss', 'Dismissed')}
-                    disabled={!!acting || !!bulk}
-                    className="border border-cream-700 text-text-mid rounded-full px-4 py-1.5 text-sm hover:border-blue-grey-300 disabled:opacity-50"
-                  >
-                    Dismiss
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      {/* Suggestions: Ready to add / Needs a look (SuggestionsInbox) */}
+      <SuggestionsInbox suggestions={data.suggestions} today={today} onToast={(m, ok) => toastRef.current(m, ok)} reload={load} />
 
       {/* Couldn't read */}
       {unreadable.length > 0 && (

@@ -18,7 +18,7 @@ export async function GET() {
     getListingsForDates(),
     supabaseAdmin.from('listing_sources').select('activity_id, last_checked_at, last_status, last_message, checked_urls'),
     supabaseAdmin.from('date_drafts').select('*').eq('status', 'pending').order('created_at', { ascending: true }),
-    supabaseAdmin.from('suggested_listings').select('*').eq('status', 'pending').order('created_at', { ascending: true }),
+    supabaseAdmin.from('suggested_listings').select('*').in('status', ['pending', 'held']).order('created_at', { ascending: true }),
     supabaseAdmin.from('activity_dates').select('activity_id, approved_by'),
   ]);
 

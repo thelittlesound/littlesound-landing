@@ -10,7 +10,9 @@ import { placeListing } from '@/lib/camps';
 
 // Add a suggested program as a real listing, dismiss it (never suggested
 // again), or clear it (removed from the list, but the agent may suggest it
-// again — used by "Clear all" to start the suggestions over).
+// again — used by "Clear all" to start the suggestions over). "Hold" parks it
+// out of the inbox's way until an admin comes back to it ("unhold"); a held
+// suggestion can still be added or dismissed. Hold needs supabase/review-inbox.sql.
 //
 // "Add" creates an approved, unowned `submissions` row — live on Discover
 // right away, and claimable by the provider later through the normal claim
@@ -21,18 +23,30 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   const { action, edits } = await request.json().catch(() => ({}));
-  if (action !== 'add' && action !== 'dismiss' && action !== 'clear') {
+  if (!['add', 'dismiss', 'clear', 'hold', 'unhold'].includes(action)) {
     return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
   }
 
   const { data: s } = await supabaseAdmin.from('suggested_listings').select('*').eq('id', params.id).maybeSingle();
   if (!s) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  if (s.status !== 'pending') return NextResponse.json({ error: `Already ${s.status}.` }, { status: 409 });
+  if (s.status !== 'pending' && s.status !== 'held') return NextResponse.json({ error: `Already ${s.status}.` }, { status: 409 });
+
+  if (action === 'hold' || action === 'unhold') {
+    const { error } = await supabaseAdmin
+      .from('suggested_listings')
+      .update({ status: action === 'hold' ? 'held' : 'pending' })
+      .eq('id', s.id)
+      .in('status', ['pending', 'held']);
+    if (error) {
+      return NextResponse.json({ error: 'Hold needs supabase/review-inbox.sql run in Supabase first.' }, { status: 503 });
+    }
+    return NextResponse.json({ success: true });
+  }
 
   const reviewed = { reviewed_by: admin.email || 'admin', reviewed_at: new Date().toISOString() };
 
   if (action === 'clear') {
-    await supabaseAdmin.from('suggested_listings').delete().eq('id', s.id).eq('status', 'pending');
+    await supabaseAdmin.from('suggested_listings').delete().eq('id', s.id).in('status', ['pending', 'held']);
     return NextResponse.json({ success: true });
   }
 
@@ -66,7 +80,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     .from('suggested_listings')
     .update({ status: 'added', ...reviewed })
     .eq('id', s.id)
-    .eq('status', 'pending')
+    .in('status', ['pending', 'held'])
     .select('id');
   if (!claimed?.length) return NextResponse.json({ error: 'Already handled.' }, { status: 409 });
 
