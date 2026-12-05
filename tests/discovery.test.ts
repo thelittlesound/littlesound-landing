@@ -5,10 +5,13 @@ const ok = (c: boolean, m: string) => { if (c) pass++; else { fail++; console.lo
 
 // searches
 const qs = allQueries();
-ok(qs.length === 140 && new Set(qs.map((q) => q.key)).size === 140, '28 topics × 5 areas, unique keys: ' + qs.length);
+ok(qs.length === 336 && new Set(qs.map((q) => q.key)).size === 336, '28 topics × 12 areas, unique keys: ' + qs.length);
+ok(qs.some((q) => q.key === 'soccer|bellevue') && qs.some((q) => q.key === 'camps|tukwila'), 'the suburbs are searched');
+ok(DISCOVERY_AREAS.slice(5).map((a) => a.key).join() === 'tukwila,renton,mercer-island,shoreline,bellevue,kirkland,redmond', 'suburbs nearest first');
+ok(neighborhoodFromAddress('100 Main St, Redmond, WA 98053') === 'Redmond' && neighborhoodFromAddress('Renton, WA 98059') === 'Renton', 'suburb ZIPs map');
 ok(qs.some((q) => q.key === 'music|burien') && qs.some((q) => q.key === 'camps|south-park'), 'non-sports topics and the new areas are searched');
 const now = new Date('2026-11-17T06:00:00Z');
-ok(dueQueries(new Map(), now).length === 140, 'nothing run yet → all due');
+ok(dueQueries(new Map(), now).length === 336, 'nothing run yet → all due');
 const runs = new Map<string, { at: string | null; failed?: boolean }>([
   ['soccer|west-seattle', { at: '2026-11-10T00:00:00Z' }],
   ['baseball|west-seattle', { at: '2026-10-01T00:00:00Z' }],

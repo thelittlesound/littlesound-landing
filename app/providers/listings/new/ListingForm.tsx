@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { IconChip } from '@/app/components/LineIcon';
 import CategoryPicker from '@/app/components/CategoryPicker';
 import { formCategory } from '@/lib/categories';
+import { NEIGHBORHOODS } from '@/lib/family-profile';
 
 
 const PRICE_UNITS = ['session', 'class', 'week', 'month', 'camp', 'season', 'year'];
@@ -17,15 +18,6 @@ function withCurrent(options: string[], current: string): string[] {
   return !current || options.includes(current) ? options : [current, ...options];
 }
 
-const NEIGHBORHOODS = [
-  'Ballard', 'Beacon Hill', 'Capitol Hill', 'Central District', 'Columbia City',
-  'Eastlake', 'First Hill', 'Fremont', 'Green Lake', 'Greenwood',
-  'Interbay', 'Kirkland', 'Lake City', 'Laurelhurst', 'Leschi',
-  'Magnolia', 'Madrona', 'Mercer Island', 'Mount Baker', 'North Seattle',
-  'Phinney Ridge', 'Queen Anne', 'Rainier Beach', 'Redmond', 'Shoreline',
-  'South Lake Union', 'South Seattle', 'University District', 'Wallingford',
-  'West Seattle', 'White Center', 'Citywide',
-];
 
 const STEPS = ['Activity details', 'Age & pricing', 'Location', 'Review & submit'];
 

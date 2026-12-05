@@ -36,6 +36,12 @@ ok(closeness('Shoreline', { area: 'West Seattle' }).tier === 3, 'Shoreline is fa
 ok(closeness('Citywide', { area: 'West Seattle' }).tier === 2, 'several locations');
 ok(closeness('Somewhere New', { area: 'West Seattle' }).tier === 2, 'unknown neighborhood is not hidden');
 ok(closeness('Shoreline', null).tier === 0, 'no place → no ranking');
+const lake = closeness('Bellevue', { area: 'Capitol Hill' });
+ok(lake.tier === 3 && lake.miles === null, 'across the lake = farther, no miles');
+ok(closeness('Capitol Hill', { area: 'Kirkland' }).tier === 3, 'the other way too');
+ok(closeness('Kirkland', { area: 'Bellevue' }).tier === 1, 'Eastside to Eastside is nearby');
+ok(closeness('Mercer Island', { area: 'Bellevue' }).tier === 1, 'Mercer Island counts as Eastside');
+ok(closeness('Renton', { area: 'Tukwila' }).tier === 1, 'Renton is not across the lake');
 ok(nearestArea(47.5615, -122.3866).area === 'West Seattle', 'phone at the Junction');
 ok(nearestArea(47.6687, -122.3845).area === 'Ballard', 'phone in Ballard');
 ok(placeLabel({ area: 'Delridge', me: true }) === 'Near you · Delridge', 'location label');

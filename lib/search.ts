@@ -65,6 +65,11 @@ export const AREA_ALIASES: Record<string, string> = {
 /** Within this many miles counts as nearby; farther waits behind "Show N farther away". */
 export const NEARBY_MILES = 7;
 
+// Across Lake Washington from Seattle (decided 2026-12-04): straight-line miles
+// make Bellevue look ~5 mi from Capitol Hill, but it's a bridge trip. A place
+// on the other side of the lake always counts as farther, with no miles shown.
+export const EASTSIDE = new Set(['Bellevue', 'Kirkland', 'Redmond', 'Mercer Island']);
+
 export function milesBetween(a: [number, number], b: [number, number]): number {
   const R = 3958.8;
   const rad = (d: number) => (d * Math.PI) / 180;
@@ -87,7 +92,7 @@ export function nearestArea(lat: number, lon: number): { area: string; miles: nu
 /**
  * How close a listing's neighborhood is to the place searched.
  * tier 0 = same neighborhood, 1 = nearby (with miles), 2 = several locations
- * (Citywide) or unknown, 3 = farther.
+ * (Citywide) or unknown, 3 = farther (or across Lake Washington: no miles).
  */
 export function closeness(neighborhood: string, place: Place | null | undefined): { tier: 0 | 1 | 2 | 3; miles: number | null } {
   if (!place) return { tier: 0, miles: null };
@@ -95,6 +100,7 @@ export function closeness(neighborhood: string, place: Place | null | undefined)
   const a = AREA_CENTERS[neighborhood];
   const b = AREA_CENTERS[place.area];
   if (neighborhood === 'Citywide' || !a || !b) return { tier: 2, miles: null };
+  if (EASTSIDE.has(neighborhood) !== EASTSIDE.has(place.area)) return { tier: 3, miles: null };
   const miles = milesBetween(a, b);
   return { tier: miles <= NEARBY_MILES ? 1 : 3, miles };
 }

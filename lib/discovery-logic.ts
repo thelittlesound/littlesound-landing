@@ -13,6 +13,8 @@ export interface DiscoveryArea {
   neighborhood: string;
   /** Short name for the Agent tab. */
   short: string;
+  /** Neighboring places these families also use (named in the search prompt). */
+  nearby: string;
 }
 
 export interface DiscoverySport {
@@ -28,13 +30,23 @@ export interface DiscoverySport {
 
 // West Seattle and its neighbors first (decided 2026-11-16; Burien and South
 // Park/Georgetown added 2026-11-17: go as deep as we can here before going
-// wide). Add areas here to grow.
+// wide). The closest suburbs added 2026-12-04 (decided 2026-11-22), nearest
+// first: never-run searches go in this order. Add areas here to grow.
+const SOUTH_END = 'Burien, Tukwila, SeaTac, Normandy Park';
+const EASTSIDE = 'Bellevue, Kirkland, Redmond, Mercer Island';
 export const DISCOVERY_AREAS: DiscoveryArea[] = [
-  { key: 'west-seattle', short: 'West Seattle', label: 'West Seattle (Alki, Admiral, the Junction, Morgan Junction, Fauntleroy, Arbor Heights)', zips: ['98116', '98136', '98126'], neighborhood: 'West Seattle' },
-  { key: 'delridge', short: 'Delridge', label: 'Delridge, High Point and Highland Park in West Seattle', zips: ['98106', '98126'], neighborhood: 'West Seattle' },
-  { key: 'white-center', short: 'White Center', label: 'White Center and Boulevard Park', zips: ['98146', '98168'], neighborhood: 'White Center' },
-  { key: 'south-park', short: 'South Park', label: 'South Park and Georgetown in south Seattle', zips: ['98108', '98134'], neighborhood: 'South Seattle' },
-  { key: 'burien', short: 'Burien', label: 'Burien and Normandy Park, just south of Seattle', zips: ['98166', '98148'], neighborhood: 'Burien' },
+  { key: 'west-seattle', short: 'West Seattle', label: 'West Seattle in Seattle (Alki, Admiral, the Junction, Morgan Junction, Fauntleroy, Arbor Heights)', zips: ['98116', '98136', '98126'], neighborhood: 'West Seattle', nearby: SOUTH_END },
+  { key: 'delridge', short: 'Delridge', label: 'Delridge, High Point and Highland Park in West Seattle', zips: ['98106', '98126'], neighborhood: 'West Seattle', nearby: SOUTH_END },
+  { key: 'white-center', short: 'White Center', label: 'White Center and Boulevard Park, just south of Seattle', zips: ['98146', '98168'], neighborhood: 'White Center', nearby: SOUTH_END },
+  { key: 'south-park', short: 'South Park', label: 'South Park and Georgetown in south Seattle', zips: ['98108', '98134'], neighborhood: 'South Seattle', nearby: SOUTH_END },
+  { key: 'burien', short: 'Burien', label: 'Burien and Normandy Park, just south of Seattle', zips: ['98166', '98148'], neighborhood: 'Burien', nearby: SOUTH_END },
+  { key: 'tukwila', short: 'Tukwila', label: 'Tukwila, just south of Seattle', zips: ['98168', '98188'], neighborhood: 'Tukwila', nearby: 'Burien, SeaTac, Renton, Rainier Beach' },
+  { key: 'renton', short: 'Renton', label: 'Renton, southeast of Seattle', zips: ['98055', '98056', '98057', '98058', '98059'], neighborhood: 'Renton', nearby: 'Tukwila, Newcastle, Rainier Beach' },
+  { key: 'mercer-island', short: 'Mercer Island', label: 'Mercer Island, in Lake Washington between Seattle and Bellevue', zips: ['98040'], neighborhood: 'Mercer Island', nearby: 'Bellevue' },
+  { key: 'shoreline', short: 'Shoreline', label: 'Shoreline, just north of Seattle (Richmond Beach, North City, Ridgecrest)', zips: ['98133', '98155', '98177'], neighborhood: 'Shoreline', nearby: 'Lake Forest Park, Edmonds, north Seattle' },
+  { key: 'bellevue', short: 'Bellevue', label: 'Bellevue, on the Eastside across Lake Washington', zips: ['98004', '98005', '98006', '98007', '98008'], neighborhood: 'Bellevue', nearby: EASTSIDE },
+  { key: 'kirkland', short: 'Kirkland', label: 'Kirkland, on the Eastside across Lake Washington', zips: ['98033', '98034'], neighborhood: 'Kirkland', nearby: EASTSIDE },
+  { key: 'redmond', short: 'Redmond', label: 'Redmond, on the Eastside', zips: ['98052', '98053'], neighborhood: 'Redmond', nearby: EASTSIDE },
 ];
 
 export const DISCOVERY_SPORTS: DiscoverySport[] = [
@@ -207,8 +219,8 @@ export const ZIP_NEIGHBORHOODS: Record<string, string> = {
   '98133': 'North Seattle', '98177': 'North Seattle', '98155': 'Shoreline',
   '98166': 'Burien', '98148': 'Burien', '98168': 'Tukwila', '98188': 'Tukwila', '98158': 'SeaTac', '98198': 'SeaTac',
   '98004': 'Bellevue', '98005': 'Bellevue', '98006': 'Bellevue', '98007': 'Bellevue', '98008': 'Bellevue',
-  '98033': 'Kirkland', '98034': 'Kirkland', '98052': 'Redmond', '98040': 'Mercer Island',
-  '98055': 'Renton', '98056': 'Renton', '98057': 'Renton', '98058': 'Renton',
+  '98033': 'Kirkland', '98034': 'Kirkland', '98052': 'Redmond', '98053': 'Redmond', '98040': 'Mercer Island',
+  '98055': 'Renton', '98056': 'Renton', '98057': 'Renton', '98058': 'Renton', '98059': 'Renton',
 };
 
 /** Choices offered when an admin sets a listing's neighborhood. */

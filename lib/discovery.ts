@@ -49,7 +49,7 @@ const RECORD_TOOL = {
             neighborhood: {
               type: ['string', 'null'],
               description:
-                'Where it actually runs, ONLY if its own site says: a Seattle neighborhood (West Seattle, White Center, South Park, Georgetown, Ballard…) or a nearby city (Burien, Tukwila…). "Citywide" only for a program at many sites across Seattle. Null if you can\'t tell. Never use the area you searched as a default.',
+                'Where it actually runs, ONLY if its own site says: a Seattle neighborhood (West Seattle, White Center, South Park, Georgetown, Ballard…) or a nearby city (Burien, Tukwila, Renton, Bellevue, Kirkland…). "Citywide" only for a program at many sites across Seattle. Null if you can\'t tell. Never use the area you searched as a default.',
             },
             age_min: { type: ['integer', 'null'] },
             age_max: { type: ['integer', 'null'] },
@@ -94,7 +94,7 @@ export async function loadKnown(): Promise<{ known: Known; names: string[] }> {
 function systemPrompt(q: DiscoveryQuery, knownNames: string[], today: string): string {
   return `You help Little Sound, a Seattle family activity directory, find kids' programs that aren't listed yet.
 
-Task: find ${q.sport.label} for kids (ages 18 and under) in or serving ${q.area.label}, Seattle (ZIP codes ${q.area.zips.join(', ')}).
+Task: find ${q.sport.label} for kids (ages 18 and under) in or serving ${q.area.label} (ZIP codes ${q.area.zips.join(', ')}), in the Seattle area.
 Today is ${today}.
 
 How:
@@ -102,7 +102,7 @@ How:
 2. For each promising candidate, use web_fetch to read the organization's OWN website. Every fact you record must come from that own site, never from a directory or article.
 3. Call record_programs once with what you found. At most 6 programs. One entry per program (an organization with a rec league and a select program can have two).
 
-Where: start with ${q.area.label}. Programs just outside Seattle that these families use (Burien, Tukwila, SeaTac, Normandy Park) count. Good programs elsewhere in Seattle are welcome too, but record where each one actually runs: its address with ZIP from its own site, or null. Never guess a location, and never fill in the area you searched just because that's where you looked.
+Where: start with ${q.area.label}. Programs in neighboring places these families use (${q.area.nearby}) count. Good programs elsewhere in Seattle and its nearest suburbs are welcome too, but record where each one actually runs: its address with ZIP from its own site, or null. Never guess a location, and never fill in the area you searched just because that's where you looked.
 
 Skip:
 - Organizations already on Little Sound (list below), and renamed versions of them.
@@ -223,7 +223,7 @@ export async function runDiscoveryQuery(
   const started = Date.now();
 
   const messages: { role: string; content: unknown }[] = [
-    { role: 'user', content: `Find ${q.sport.label} for kids in ${q.area.label}, Seattle, that aren't on Little Sound yet.` },
+    { role: 'user', content: `Find ${q.sport.label} for kids in ${q.area.label}, in the Seattle area, that aren't on Little Sound yet.` },
   ];
   const request = {
     model,

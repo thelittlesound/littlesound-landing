@@ -5,16 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LineIcon } from '@/app/components/LineIcon';
 import { CATEGORY_NAMES } from '@/lib/categories';
+import { NEIGHBORHOODS } from '@/lib/family-profile';
 
-const NEIGHBORHOODS = [
-  'Ballard', 'Beacon Hill', 'Capitol Hill', 'Central District', 'Columbia City',
-  'Eastlake', 'First Hill', 'Fremont', 'Green Lake', 'Greenwood',
-  'Interbay', 'Kirkland', 'Lake City', 'Laurelhurst', 'Leschi',
-  'Magnolia', 'Madrona', 'Mercer Island', 'Mount Baker', 'North Seattle',
-  'Phinney Ridge', 'Queen Anne', 'Rainier Beach', 'Redmond', 'Shoreline',
-  'South Lake Union', 'South Seattle', 'University District', 'Wallingford',
-  'West Seattle', 'White Center', 'Citywide',
-];
 
 // Discover's 14 categories (lib/categories.ts, 2026-11-20).
 const INTERESTS = CATEGORY_NAMES;
