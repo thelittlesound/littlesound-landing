@@ -3,15 +3,22 @@
 // Pure: safe to test, used by app/admin/SuggestionsInbox.tsx.
 
 import { DISCOVERY_AREAS } from '@/lib/discovery-logic';
+import { AREA_CENTERS } from '@/lib/search';
 
-export type Reason = 'location' | 'ages' | 'restricted';
+export type Reason = 'location' | 'outside' | 'ages' | 'restricted';
 
 export const REASON_LABEL: Record<Reason, string> = {
   location: 'Location not on their site',
+  outside: 'Outside our area',
   ages: 'No ages listed',
   restricted: 'School or members only',
 };
-export const REASONS: Reason[] = ['location', 'ages', 'restricted'];
+export const REASONS: Reason[] = ['location', 'outside', 'ages', 'restricted'];
+
+/** Where Discover can place a listing: Seattle and the closest suburbs (2026-11-22). */
+export function inOurArea(neighborhood: string): boolean {
+  return neighborhood === 'Citywide' || neighborhood in AREA_CENTERS;
+}
 
 export const OTHER_AREA = 'From provider sites';
 /** Pill order: the discovery areas as listed, then the date agent's finds. */
@@ -41,6 +48,7 @@ const RESTRICTED =
 export function reviewReasons(s: InboxSuggestion): Reason[] {
   const out: Reason[] = [];
   if (!s.neighborhood) out.push('location');
+  else if (!inOurArea(s.neighborhood)) out.push('outside');
   if (s.age_min == null && s.age_max == null) out.push('ages');
   if (RESTRICTED.test(`${s.serves ?? ''} ${s.description ?? ''}`)) out.push('restricted');
   return out;

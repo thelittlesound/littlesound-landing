@@ -202,6 +202,9 @@ export function cleanNeighborhood(v: unknown): string | null {
   const t = v.replace(/\s+/g, ' ').trim();
   if (!t || t.length > 40 || !/^[A-Za-z][A-Za-z .'’-]*$/.test(t)) return null;
   if (/^(seattle|citywide|city ?wide|multiple|various|many)( locations| sites)?$/i.test(t)) return 'Citywide';
+  // "North Kirkland", "Downtown Bellevue" → the city (2026-12-04).
+  const part = t.match(/^(?:north|south|east|west|downtown|central)\s+(bellevue|kirkland|redmond|renton|shoreline|burien|tukwila)$/i);
+  if (part) return part[1][0].toUpperCase() + part[1].slice(1).toLowerCase();
   return t.replace(/\b([a-z])/g, (m) => m.toUpperCase());
 }
 

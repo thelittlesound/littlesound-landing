@@ -43,6 +43,7 @@ const chipWarn = 'bg-warning-light text-warning-dark';
 const chipInfo = 'bg-blue-grey-100 text-teal-800';
 
 const site = (u: string | null | undefined) => (u ? u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') : '');
+const host = (u: string) => site(u).split('/')[0];
 const cost = (s: Suggestion) => (s.price != null ? `$${s.price}${s.price_unit ? ` / ${s.price_unit}` : ''}` : null);
 const kind = (s: Suggestion) => [s.category, s.subcategory].filter(Boolean).join(' · ');
 
@@ -220,7 +221,7 @@ export default function SuggestionsInbox({
                 </tr>
               </thead>
               <tbody>
-                {(moreReady ? ready : ready.slice(0, SHOW_READY)).map(({ s, area: a }) => {
+                {(moreReady ? ready : ready.slice(0, SHOW_READY)).map(({ s }) => {
                   const off = skip.has(s.id);
                   const facts = s.source_url || s.website;
                   return (
@@ -237,16 +238,13 @@ export default function SuggestionsInbox({
                         </div>
                       </td>
                       <td className="py-3 px-2">{kind(s)}</td>
-                      <td className="py-3 px-2">
-                        {s.neighborhood}
-                        {area == null && a !== s.neighborhood && <span className="text-text-mid"> · {a} search</span>}
-                      </td>
+                      <td className="py-3 px-2">{s.neighborhood}</td>
                       <td className="py-3 px-2">{agesText(s.age_min, s.age_max)}</td>
                       <td className={`py-3 px-2 ${cost(s) ? '' : 'text-text-mid'}`}>{cost(s) ?? 'Fees on their site'}</td>
-                      <td className="py-3 px-2 max-w-[220px]">
+                      <td className="py-3 px-2">
                         {facts && (
-                          <a href={facts} target="_blank" rel="noopener noreferrer" className="text-teal-800 underline break-all">
-                            {site(facts)}
+                          <a href={facts} target="_blank" rel="noopener noreferrer" title={site(facts)} className="text-teal-800 underline whitespace-nowrap">
+                            {host(facts)}
                           </a>
                         )}
                       </td>
@@ -276,7 +274,7 @@ export default function SuggestionsInbox({
               {REASONS.map((r) => {
                 const n = look.filter((x) => x.reasons.includes(r)).length;
                 return n ? (
-                  <span key={r} className={`text-[13px] font-semibold px-3 py-1.5 rounded-full ${r === 'restricted' ? chipInfo : chipWarn}`}>
+                  <span key={r} className={`text-[13px] font-semibold px-3 py-1.5 rounded-full ${r === 'restricted' || r === 'outside' ? chipInfo : chipWarn}`}>
                     {REASON_LABEL[r]} · {n}
                   </span>
                 ) : null;
@@ -376,7 +374,8 @@ function LookCard({
 }) {
   const where = edit?.neighborhood ?? s.neighborhood ?? '';
   const ages = agesText(s.age_min, s.age_max);
-  const restricted = reasons.includes('restricted');
+  // School-only or outside our area: Hold first, Add only on purpose.
+  const restricted = reasons.includes('restricted') || reasons.includes('outside');
   const facts = s.source_url || s.website;
   const field = (warn: boolean) =>
     `rounded-[10px] border px-3 min-h-[40px] text-sm font-normal text-text-dark ${warn ? 'border-warning bg-warning-light' : 'border-cream-700 bg-white'}`;
@@ -385,7 +384,7 @@ function LookCard({
       <div className="flex flex-wrap gap-2">
         {held && <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-cream-500 text-text-mid">Held</span>}
         {reasons.map((r) => (
-          <span key={r} className={`text-xs font-semibold px-2.5 py-1 rounded-full ${r === 'restricted' ? chipInfo : chipWarn}`}>
+          <span key={r} className={`text-xs font-semibold px-2.5 py-1 rounded-full ${r === 'restricted' || r === 'outside' ? chipInfo : chipWarn}`}>
             {REASON_LABEL[r]}
           </span>
         ))}
@@ -407,7 +406,7 @@ function LookCard({
         </ul>
       )}
       <div className="flex flex-wrap items-end gap-3">
-        {(reasons.includes('location') || edit?.neighborhood !== undefined) && (
+        {(reasons.includes('location') || reasons.includes('outside') || edit?.neighborhood !== undefined) && (
           <label className="flex flex-col gap-1 text-xs font-semibold text-text-mid">
             Neighborhood
             <input list="ls-neighborhoods" value={where} onChange={(e) => setEdit(s.id, 'neighborhood', e.target.value)} placeholder="Not confirmed" className={`w-44 ${field(!where)}`} />

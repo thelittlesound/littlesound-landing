@@ -8,6 +8,7 @@ const qs = allQueries();
 ok(qs.length === 336 && new Set(qs.map((q) => q.key)).size === 336, '28 topics × 12 areas, unique keys: ' + qs.length);
 ok(qs.some((q) => q.key === 'soccer|bellevue') && qs.some((q) => q.key === 'camps|tukwila'), 'the suburbs are searched');
 ok(DISCOVERY_AREAS.slice(5).map((a) => a.key).join() === 'tukwila,renton,mercer-island,shoreline,bellevue,kirkland,redmond', 'suburbs nearest first');
+ok(cleanNeighborhood('North Kirkland') === 'Kirkland' && cleanNeighborhood('downtown Bellevue') === 'Bellevue' && cleanNeighborhood('North Seattle') === 'North Seattle', 'parts of a suburb → the suburb');
 ok(neighborhoodFromAddress('100 Main St, Redmond, WA 98053') === 'Redmond' && neighborhoodFromAddress('Renton, WA 98059') === 'Renton', 'suburb ZIPs map');
 ok(qs.some((q) => q.key === 'music|burien') && qs.some((q) => q.key === 'camps|south-park'), 'non-sports topics and the new areas are searched');
 const now = new Date('2026-11-17T06:00:00Z');
