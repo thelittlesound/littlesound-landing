@@ -224,6 +224,7 @@ export const ZIP_NEIGHBORHOODS: Record<string, string> = {
   '98004': 'Bellevue', '98005': 'Bellevue', '98006': 'Bellevue', '98007': 'Bellevue', '98008': 'Bellevue',
   '98033': 'Kirkland', '98034': 'Kirkland', '98052': 'Redmond', '98053': 'Redmond', '98040': 'Mercer Island',
   '98055': 'Renton', '98056': 'Renton', '98057': 'Renton', '98058': 'Renton', '98059': 'Renton',
+  '98027': 'Issaquah', '98029': 'Issaquah', '98074': 'Sammamish', '98075': 'Sammamish',
 };
 
 /** Choices offered when an admin sets a listing's neighborhood. */

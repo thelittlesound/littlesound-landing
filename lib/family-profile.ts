@@ -5,13 +5,14 @@
 import { CATEGORY_NAMES, normalizeInterests } from '@/lib/categories';
 
 // Seattle neighborhoods plus the closest suburbs (2026-12-04). One list for the
-// family signup, the dashboard and the provider listing form.
+// family signup, the dashboard and the provider listing form. Issaquah and
+// Sammamish added 2026-12-06 (Evan).
 export const NEIGHBORHOODS = [
   'Ballard', 'Beacon Hill', 'Bellevue', 'Burien', 'Capitol Hill', 'Central District',
   'Columbia City', 'Eastlake', 'First Hill', 'Fremont', 'Green Lake', 'Greenwood',
-  'Interbay', 'Kirkland', 'Lake City', 'Laurelhurst', 'Leschi',
+  'Interbay', 'Issaquah', 'Kirkland', 'Lake City', 'Laurelhurst', 'Leschi',
   'Magnolia', 'Madrona', 'Mercer Island', 'Mount Baker', 'North Seattle',
-  'Phinney Ridge', 'Queen Anne', 'Rainier Beach', 'Redmond', 'Renton', 'Shoreline',
+  'Phinney Ridge', 'Queen Anne', 'Rainier Beach', 'Redmond', 'Renton', 'Sammamish', 'Shoreline',
   'South Lake Union', 'South Seattle', 'Tukwila', 'University District', 'Wallingford',
   'West Seattle', 'White Center', 'Citywide',
 ];

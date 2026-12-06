@@ -53,6 +53,7 @@ export const AREA_CENTERS: Record<string, [number, number]> = {
   'Northgate': [47.706, -122.325], 'North Seattle': [47.705, -122.340], 'Lake City': [47.719, -122.296],
   'Shoreline': [47.756, -122.341], 'Kirkland': [47.681, -122.209], 'Redmond': [47.674, -122.121],
   'Bellevue': [47.610, -122.201], 'Mercer Island': [47.570, -122.222], 'Renton': [47.482, -122.217],
+  'Issaquah': [47.530, -122.033], 'Sammamish': [47.616, -122.036],
 };
 /** Other names parents use for a place. */
 export const AREA_ALIASES: Record<string, string> = {
@@ -68,7 +69,8 @@ export const NEARBY_MILES = 7;
 // Across Lake Washington from Seattle (decided 2026-12-04): straight-line miles
 // make Bellevue look ~5 mi from Capitol Hill, but it's a bridge trip. A place
 // on the other side of the lake always counts as farther, with no miles shown.
-export const EASTSIDE = new Set(['Bellevue', 'Kirkland', 'Redmond', 'Mercer Island']);
+// Issaquah and Sammamish joined our area 2026-12-06 (Evan): Eastside too.
+export const EASTSIDE = new Set(['Bellevue', 'Kirkland', 'Redmond', 'Mercer Island', 'Issaquah', 'Sammamish']);
 
 export function milesBetween(a: [number, number], b: [number, number]): number {
   const R = 3958.8;

@@ -12,7 +12,8 @@ ok(reviewReasons({ ...base, serves: 'Enrolled students only' }).join() === 'rest
 ok(reviewReasons({ ...base, description: 'A members-only swim team at the club.' }).join() === 'restricted', 'members only');
 ok(reviewReasons({ ...base, serves: 'Open to all kids; no membership needed' }).length === 0, 'open programs are not restricted');
 ok(reviewReasons({ neighborhood: null, age_min: null, age_max: null }).length === 2, 'two reasons');
-ok(reviewReasons({ ...base, neighborhood: 'Issaquah' }).join() === 'outside', 'farther suburb = outside our area');
+ok(reviewReasons({ ...base, neighborhood: 'Kent' }).join() === 'outside', 'farther suburb = outside our area');
+ok(reviewReasons({ ...base, neighborhood: 'Issaquah' }).length === 0 && reviewReasons({ ...base, neighborhood: 'Sammamish' }).length === 0, 'Issaquah and Sammamish are in (2026-12-06)');
 ok(reviewReasons({ ...base, neighborhood: 'Citywide' }).length === 0 && reviewReasons({ ...base, neighborhood: 'Greenwood' }).length === 0, 'Seattle neighborhoods and Citywide are in');
 ok(suggestionArea('search:soccer|tukwila') === 'Tukwila', 'area from search key');
 ok(suggestionArea('search:camps|mercer-island') === 'Mercer Island', 'two-word area');
