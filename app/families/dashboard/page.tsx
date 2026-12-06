@@ -6,7 +6,7 @@ import { describeItem } from '@/lib/date-agent-logic';
 import { sessionKey, upcomingSessions } from '@/lib/family-calendar';
 import { feedUrl, getKids, getOrCreateFeedToken, getPicks } from '@/lib/family-calendar-server';
 import { supabaseAdmin } from '@/lib/supabase';
-import { getPlan } from '@/lib/billing-server';
+import { getPlan, type PlanInfo } from '@/lib/billing-server';
 import { loadBudget, loadSignups } from '@/lib/plus-server';
 import { headlineSeason, money, openingWhen, seasonName, soonCount } from '@/lib/plus';
 import { kidColor, kidLabel, type Kid as CalendarKid } from '@/lib/calendar-grid';
@@ -76,9 +76,12 @@ export default async function FamilyDashboardPage({ searchParams }: { searchPara
   };
 
 
-  const plan = await loadPlanSummary(user.id, calendar?.kids ?? [], searchParams?.plus === 'welcome');
+  // ?plus=welcome after Stripe Checkout; ?plus=code after a promo code (CodeBox).
+  const welcome = searchParams?.plus === 'welcome' ? 'checkout' : searchParams?.plus === 'code' ? 'code' : null;
+  const planInfo = await getPlan(user.id);
+  const plan = await loadPlanSummary(user.id, planInfo, calendar?.kids ?? [], welcome);
 
-  return <DashboardClient profile={initialProfile} savedActivities={savedActivities} dateLines={dateLines} calendar={calendar} plan={plan} />;
+  return <DashboardClient profile={initialProfile} savedActivities={savedActivities} dateLines={dateLines} calendar={calendar} plan={plan} codeBox={!planInfo.plus} />;
 }
 
 // Calendar data (service-role reads, scoped to this user). If the calendar
@@ -132,10 +135,9 @@ async function loadCalendar(userId: string, savedIds: string[]): Promise<Calenda
 
 // "Your plan" panel: null when Plus isn't shown to this family (before launch:
 // only Plus families and admins see it). Plus families also get the tile numbers.
-async function loadPlanSummary(userId: string, kids: CalendarKid[], welcome: boolean): Promise<PlanSummary | null> {
-  const plan = await getPlan(userId);
+async function loadPlanSummary(userId: string, plan: PlanInfo, kids: CalendarKid[], welcome: PlanSummary['welcome']): Promise<PlanSummary | null> {
   if (!plan.visible) return null;
-  const summary: PlanSummary = { plus: plan.plus, tester: plan.tester, lookup: plan.lookup, renews: plan.renews, welcome: welcome && plan.plus, signups: null, budget: null };
+  const summary: PlanSummary = { plus: plan.plus, tester: plan.tester, lookup: plan.lookup, renews: plan.renews, welcome: plan.plus ? welcome : null, signups: null, budget: null };
   if (!plan.plus) return summary;
   const today = seattleToday();
   const nameOf = (id: string) => {

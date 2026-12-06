@@ -12,6 +12,7 @@ import { INTERESTS, NEIGHBORHOODS } from '@/lib/family-profile';
 import { normalizeInterests } from '@/lib/categories';
 import SavedList from './SavedList';
 import PlanPanel, { type PlanSummary } from './PlanPanel';
+import CodeBox from './CodeBox';
 import { LineIcon } from '@/app/components/LineIcon';
 
 interface Kid {
@@ -69,12 +70,15 @@ export default function DashboardClient({
   dateLines,
   calendar,
   plan = null,
+  codeBox = false,
 }: {
   profile: Profile;
   savedActivities: SavedActivity[];
   dateLines: Record<string, string>;
   calendar: CalendarData | null;
   plan?: PlanSummary | null;
+  /** "Have a code?" under Your family: families without Plus. */
+  codeBox?: boolean;
 }) {
   const router = useRouter();
 
@@ -438,6 +442,7 @@ export default function DashboardClient({
               {profile.kids.length > 1 && profile.preferences.length > 0 && !profile.kids.some((k) => k.interests?.length) && (
                 <p className="text-[12px] text-text-muted">Family interests from signup: {normalizeInterests(profile.preferences).join(', ')}. Tap Edit to choose them for each child.</p>
               )}
+              {codeBox && <CodeBox />}
             </div>
           ) : (
             <div className="flex flex-col gap-5">

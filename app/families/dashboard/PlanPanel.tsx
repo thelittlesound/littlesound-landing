@@ -13,7 +13,8 @@ export interface PlanSummary {
   /** plus_yearly | plus_founding_yearly | plus_monthly (paying only). */
   lookup: string | null;
   renews: string | null;
-  welcome: boolean;
+  /** Just joined: through Stripe Checkout, or with a promo code. */
+  welcome: 'checkout' | 'code' | null;
   signups: { soon: number; next: { title: string; when: string; kids: string } | null } | null;
   budget: { season: string; kids: { name: string; total: string; color: string; ink: string }[]; notCounted: number } | null;
 }
@@ -82,7 +83,11 @@ export default function PlanPanel({ plan }: { plan: PlanSummary }) {
             <p className="font-display font-light text-[48px] leading-none flex items-center gap-2.5">
               Plus <LineIcon name="sparkle" size={28} color="#C4A882" />
             </p>
-            {plan.welcome && <p className="text-[14px] font-semibold text-gold">Welcome to Plus. Thanks for joining.</p>}
+            {plan.welcome && (
+              <p className="text-[14px] font-semibold text-gold">
+                {plan.welcome === 'code' ? 'Your code worked. Welcome to Plus.' : 'Welcome to Plus. Thanks for joining.'}
+              </p>
+            )}
             {plan.tester ? (
               <p className="text-[15px] leading-relaxed">Thanks for testing Little Sound. Plus is on for your family, with nothing to pay.</p>
             ) : (
