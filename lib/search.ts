@@ -72,6 +72,40 @@ export const NEARBY_MILES = 7;
 // Issaquah and Sammamish joined our area 2026-12-06 (Evan): Eastside too.
 export const EASTSIDE = new Set(['Bellevue', 'Kirkland', 'Redmond', 'Mercer Island', 'Issaquah', 'Sammamish']);
 
+// Area buckets (approved mockup 2026-12-06): a program at several sites in
+// one region shows the region, with the cities its site names underneath.
+// Like Citywide, but only near that region; Eastside keeps the bridge rule.
+export const REGIONS: Record<string, { center: [number, number]; members: string[] }> = {
+  Eastside: { center: [47.625, -122.170], members: Array.from(EASTSIDE) },
+  'South End': {
+    center: [47.480, -122.280],
+    members: ['Burien', 'Tukwila', 'Renton', 'SeaTac', 'White Center', 'Des Moines', 'Normandy Park', 'South Park', 'Rainier Beach'],
+  },
+  'North End': {
+    center: [47.735, -122.320],
+    members: ['Shoreline', 'North Seattle', 'Lake City', 'Northgate', 'Northeast Seattle', 'Greenwood', 'Maple Leaf', 'Wedgwood', 'Crown Hill'],
+  },
+};
+export const REGION_NAMES = Object.keys(REGIONS);
+/** Cities outside Seattle that aren't on the Eastside. */
+const SUBURBS = new Set(['Burien', 'Tukwila', 'Renton', 'SeaTac', 'Des Moines', 'Normandy Park', 'White Center', 'Shoreline']);
+export const isRegion = (n: string | null | undefined): boolean => !!n && n in REGIONS;
+
+/**
+ * Where a program at several sites goes, from the cities or neighborhoods its
+ * site names: one place → that place; all in one region → the region; several
+ * Seattle neighborhoods → Citywide; anything else (or a place outside our
+ * area) → null, for an admin.
+ */
+export function regionFor(places: string[]): string | null {
+  const ps = Array.from(new Set(places.filter(Boolean)));
+  if (!ps.length) return null;
+  if (ps.some((p) => !(p in AREA_CENTERS))) return null;
+  if (ps.length === 1) return ps[0];
+  for (const [name, r] of Object.entries(REGIONS)) if (ps.every((p) => r.members.includes(p))) return name;
+  return ps.every((p) => !EASTSIDE.has(p) && !SUBURBS.has(p)) ? 'Citywide' : null;
+}
+
 export function milesBetween(a: [number, number], b: [number, number]): number {
   const R = 3958.8;
   const rad = (d: number) => (d * Math.PI) / 180;
@@ -99,6 +133,14 @@ export function nearestArea(lat: number, lon: number): { area: string; miles: nu
 export function closeness(neighborhood: string, place: Place | null | undefined): { tier: 0 | 1 | 2 | 3; miles: number | null } {
   if (!place) return { tier: 0, miles: null };
   if (neighborhood === place.area) return { tier: 0, miles: 0 };
+  const region = REGIONS[neighborhood];
+  if (region) {
+    if (region.members.includes(place.area)) return { tier: 2, miles: null };
+    if (EASTSIDE.has(place.area) !== (neighborhood === 'Eastside')) return { tier: 3, miles: null };
+    const c = AREA_CENTERS[place.area];
+    if (!c) return { tier: 2, miles: null };
+    return { tier: milesBetween(region.center, c) <= NEARBY_MILES ? 2 : 3, miles: null };
+  }
   const a = AREA_CENTERS[neighborhood];
   const b = AREA_CENTERS[place.area];
   if (neighborhood === 'Citywide' || !a || !b) return { tier: 2, miles: null };

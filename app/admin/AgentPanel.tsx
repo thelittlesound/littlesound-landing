@@ -33,6 +33,7 @@ interface Overview {
   listings: ListingStatus[];
   drafts: Draft[];
   suggestions: Suggestion[];
+  autoAdded?: Suggestion[];
   aiConfigured: boolean;
   scheduleConfigured: boolean;
   jsReader?: boolean;
@@ -375,7 +376,7 @@ export default function AgentPanel({ onToast }: { onToast: (msg: string, ok: boo
       <DiscoveryPanel onNewSuggestions={load} />
 
       {/* Suggestions: Ready to add / Needs a look (SuggestionsInbox) */}
-      <SuggestionsInbox suggestions={data.suggestions} today={today} onToast={(m, ok) => toastRef.current(m, ok)} reload={load} />
+      <SuggestionsInbox suggestions={data.suggestions} autoAdded={data.autoAdded ?? []} today={today} onToast={(m, ok) => toastRef.current(m, ok)} reload={load} />
 
       {/* Couldn't read */}
       {unreadable.length > 0 && (

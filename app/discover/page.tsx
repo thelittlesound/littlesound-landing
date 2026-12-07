@@ -11,7 +11,8 @@ import { createSupabaseBrowserClient } from '@/lib/supabase-browser';
 import { browsableKids, fitsKid, namedCategories, type MatchKid } from '@/lib/kid-match';
 import { CAMP_THEMES, campTheme, themeLabel } from '@/lib/camps';
 import { KIND_DEFS, kindsOf, kindLabel, showKinds } from '@/lib/kinds';
-import { closeness, parse, placeLabel, type Place, type SearchQuery } from '@/lib/search';
+import { closeness, isRegion, parse, placeLabel, type Place, type SearchQuery } from '@/lib/search';
+import { siteName } from '@/lib/age-words';
 import { GOALS, picksFor, type Goal } from '@/lib/picks';
 import SearchBox from './SearchBox';
 import { CATEGORY_NAMES, CATEGORY_TINTS } from '@/lib/categories';
@@ -28,6 +29,10 @@ type Activity = Omit<typeof staticActivities[0], 'price' | 'level' | 'serves' | 
   serves?: string | null;
   /** Camps: what it's about (a Discover category or "All-around"). */
   theme?: string | null;
+  /** Ages in the provider's words, shown "per <their site>" (2026-12-06). */
+  agesNote?: string | null;
+  /** Area buckets: the places its site names ("Redmond, Bellevue, Kirkland"). */
+  areaNote?: string | null;
 };
 
 const LEVELS: { key: 'rec' | 'club'; label: string; short: string }[] = [
@@ -110,11 +115,19 @@ function ActivityCard({
         ? `${a.neighborhood} · about ${Math.max(1, Math.round(near.miles))} mi`
         : a.neighborhood;
   const unknown = agesUnknown(a);
-  const facts = [
+  // Ages in their words are quoted, never turned into a number (approved 2026-12-06).
+  const site = siteName(a.website);
+  const words = !unknown && a.agesNote ? a.agesNote : null;
+  const facts: { k: string; v: string; sub?: string | null; muted?: boolean; warn?: boolean }[] = [
     { k: 'When', v: dateLine || 'Schedule on their site', muted: !dateLine },
     // "5+" when only a lower age is known (stored as 5–18), matching how providers say it.
-    { k: 'Ages', v: unknown ? 'Check their site' : a.ageMax >= 18 ? (a.ageMin > 0 ? `${a.ageMin}+` : 'All ages') : `${a.ageMin}–${a.ageMax}`, warn: unknown },
-    { k: 'Where', v: where },
+    {
+      k: 'Ages',
+      v: unknown ? 'Check their site' : words ? (words === 'All ages' ? words : `“${words}”`) : a.ageMax >= 18 ? (a.ageMin > 0 ? `${a.ageMin}+` : 'All ages') : `${a.ageMin}–${a.ageMax}`,
+      sub: words && site ? `per ${site}` : null,
+      warn: unknown,
+    },
+    { k: 'Where', v: where, sub: isRegion(a.neighborhood) || a.neighborhood === 'Citywide' ? a.areaNote : null },
     { k: 'Cost', v: costText(a), muted: a.price == null },
   ];
   return (
@@ -142,6 +155,7 @@ function ActivityCard({
           <div key={f.k} className="flex flex-col gap-0.5 min-w-0">
             <dt className="text-[11px] font-semibold uppercase tracking-[0.06em] text-text-mid">{f.k}</dt>
             <dd className={`text-[13.5px] leading-snug ${f.warn ? 'text-gold-deep' : f.muted ? 'text-text-mid' : 'text-text-dark'}`}>{f.v}</dd>
+            {f.sub && <dd className="text-[12px] leading-snug text-text-mid">{f.sub}</dd>}
           </div>
         ))}
       </dl>
@@ -439,7 +453,8 @@ export default function Discover() {
     const sortKey = (a: Activity) => {
       if (sort === 'price') return a.price ?? 1e9;
       if (sort === 'soon') return dateLines[a.id] ? 0 : 1;
-      return agesUnknown(a) ? 1 : 0;
+      // Confirmed ages first, then their words, then unknown (2026-12-06).
+      return agesUnknown(a) ? 2 : a.agesNote ? 1 : 0;
     };
     return list
       .map((a, i) => ({ a, i, near: closeness(a.neighborhood, place) }))
@@ -595,7 +610,7 @@ export default function Discover() {
     ? `Closest to ${place.area} first, then nearby, then programs with several locations.`
     : category !== 'All'
       ? CATEGORY_LINES[category] ?? ''
-      : `${activities.length} camps, classes and teams across Seattle and the south end.`;
+      : `${activities.length} camps, classes and teams across Seattle, the Eastside, Shoreline and the south end.`;
   const pickedKind = kind && category !== 'All' ? kindLabel(category, kind) : null;
   // "Ella likes" tiles: only categories the parent named for this child.
   const liked = forKid ? namedCategories(forKid) : new Set<string>();

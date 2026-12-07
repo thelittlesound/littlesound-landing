@@ -2,6 +2,8 @@
 // run, which sites count as a provider's own, and what's already known.
 // No network, no database: safe to test.
 
+import { agesFromWords } from '@/lib/age-words';
+
 export const DISCOVERY_REFRESH_DAYS = 30;
 
 export interface DiscoveryArea {
@@ -228,7 +230,13 @@ export const ZIP_NEIGHBORHOODS: Record<string, string> = {
 };
 
 /** Choices offered when an admin sets a listing's neighborhood. */
-export const NEIGHBORHOOD_CHOICES = [...Array.from(new Set(Object.values(ZIP_NEIGHBORHOODS))), 'Georgetown', 'South Park', 'Delridge', 'Normandy Park', 'Des Moines', 'Citywide'].sort();
+// Area buckets (Eastside, South End, North End) added 2026-12-06 for programs
+// at several sites in one region; Phinney Ridge and Greenwood for venues there.
+export const NEIGHBORHOOD_CHOICES = [
+  ...Array.from(new Set(Object.values(ZIP_NEIGHBORHOODS))),
+  'Georgetown', 'South Park', 'Delridge', 'Normandy Park', 'Des Moines', 'Phinney Ridge', 'Greenwood',
+  'Citywide', 'Eastside', 'South End', 'North End',
+].sort();
 
 /** The neighborhood for an address, from its Seattle-area ZIP code. */
 export function neighborhoodFromAddress(address: unknown): string | null {
@@ -250,6 +258,8 @@ export interface FoundClub {
   subcategory: string | null;
   ageMin: number | null;
   ageMax: number | null;
+  /** Their age words when the site gives no numbers ("Kids and teens"); the range above is behind it. */
+  agesNote: string | null;
   level: 'rec' | 'club' | null;
   serves: string | null;
   price: number | null;
@@ -264,7 +274,7 @@ const age = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >
  * Validates one club the AI reported. Rejects anything without the provider's
  * own website, or whose facts came from a page that isn't on that site.
  */
-export function cleanClub(raw: unknown, area: DiscoveryArea): FoundClub | { skip: string } {
+export function cleanClub(raw: unknown, area: DiscoveryArea, today = new Date().toISOString().slice(0, 10)): FoundClub | { skip: string } {
   if (!raw || typeof raw !== 'object') return { skip: 'not an object' };
   const r = raw as Record<string, unknown>;
   const organization = str(r.organization, 120);
@@ -278,6 +288,12 @@ export function cleanClub(raw: unknown, area: DiscoveryArea): FoundClub | { skip
   let ageMin = age(r.age_min);
   let ageMax = age(r.age_max);
   if (ageMin != null && ageMax != null && ageMin > ageMax) [ageMin, ageMax] = [ageMax, ageMin];
+  // No numbers: their words ("kids and teens", "all ages") with a fixed range behind them.
+  let agesNote: string | null = null;
+  if (ageMin == null && ageMax == null) {
+    const w = agesFromWords(r.age_words, today);
+    if (w) ({ ageMin, ageMax, note: agesNote } = w);
+  }
   // A ZIP from the own site's address wins. Without one, trust the AI's answer
   // unless it's just the area we were searching (its fallback when it doesn't
   // know): then the location is unconfirmed.
@@ -294,6 +310,7 @@ export function cleanClub(raw: unknown, area: DiscoveryArea): FoundClub | { skip
     neighborhood,
     ageMin,
     ageMax,
+    agesNote,
     level: r.level === 'rec' || r.level === 'club' ? r.level : null,
     serves: str(r.serves, 200),
     price,

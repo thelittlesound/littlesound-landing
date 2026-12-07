@@ -1,4 +1,4 @@
-import { parse, describe, closeness, nearestArea, placeLabel, suggestActivities, suggestPlaces, AREA_CENTERS } from '@/lib/search';
+import { parse, describe, closeness, nearestArea, placeLabel, suggestActivities, suggestPlaces, AREA_CENTERS, regionFor, isRegion } from '@/lib/search';
 import { kindsOf, showKinds, KIND_DEFS } from '@/lib/kinds';
 
 let pass = 0, fail = 0;
@@ -73,5 +73,17 @@ eq(kindsOf({ category: 'Cooking', title: 'Kids Cooking Classes' }), [], 'cooking
 ok(showKinds('Music', 17) && !showKinds('STEM', 7) && !showKinds('Cooking', 20), 'small categories skip kinds');
 ok(Object.values(KIND_DEFS).every((d) => d.mode === 'pills' || d.kinds.every((k) => k.ex)), 'every tile has a line');
 
+// Area buckets (2026-12-06)
+ok(regionFor(['Redmond', 'Bellevue', 'Kirkland']) === 'Eastside', 'Eastside cities → Eastside');
+ok(regionFor(['Burien', 'Tukwila']) === 'South End' && regionFor(['Shoreline', 'Lake City']) === 'North End', 'South End, North End');
+ok(regionFor(['Mercer Island']) === 'Mercer Island', 'one place → that place');
+ok(regionFor(['Ballard', 'Capitol Hill']) === 'Citywide', 'Seattle neighborhoods → Citywide');
+ok(regionFor(['Kent', 'Renton']) === null && regionFor([]) === null && regionFor(['Bellevue', 'Ballard']) === null, 'outside or mixed → admin');
+ok(isRegion('Eastside') && !isRegion('Bellevue') && !isRegion(null), 'isRegion');
+ok(closeness('Eastside', { area: 'Kirkland' }).tier === 2, 'Eastside bucket near Kirkland: several locations');
+ok(closeness('Eastside', { area: 'Capitol Hill' }).tier === 3, 'Eastside bucket from Seattle: farther (bridge)');
+ok(closeness('South End', { area: 'Tukwila' }).tier === 2 && closeness('South End', { area: 'Beacon Hill' }).tier === 2, 'South End near Tukwila and Beacon Hill');
+ok(closeness('South End', { area: 'Shoreline' }).tier === 3 && closeness('North End', { area: 'Greenwood' }).tier === 2, 'far regions');
+ok(!('Eastside' in AREA_CENTERS), 'buckets are not map points (Use my location never lands on one)');
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

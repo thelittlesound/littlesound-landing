@@ -3,7 +3,7 @@
 // Pure: safe to test, used by app/admin/SuggestionsInbox.tsx.
 
 import { DISCOVERY_AREAS } from '@/lib/discovery-logic';
-import { AREA_CENTERS } from '@/lib/search';
+import { AREA_CENTERS, isRegion } from '@/lib/search';
 
 export type Reason = 'location' | 'outside' | 'ages' | 'restricted';
 
@@ -17,7 +17,7 @@ export const REASONS: Reason[] = ['location', 'outside', 'ages', 'restricted'];
 
 /** Where Discover can place a listing: Seattle and the closest suburbs (2026-11-22). */
 export function inOurArea(neighborhood: string): boolean {
-  return neighborhood === 'Citywide' || neighborhood in AREA_CENTERS;
+  return neighborhood === 'Citywide' || neighborhood in AREA_CENTERS || isRegion(neighborhood);
 }
 
 export const OTHER_AREA = 'From provider sites';
@@ -29,6 +29,8 @@ export interface InboxSuggestion {
   neighborhood: string | null;
   age_min: number | null;
   age_max: number | null;
+  /** Ages in the provider's words ("Kids and teens"), when the site gives no numbers. */
+  ages_note?: string | null;
   serves?: string | null;
   description?: string | null;
 }
@@ -49,7 +51,7 @@ export function reviewReasons(s: InboxSuggestion): Reason[] {
   const out: Reason[] = [];
   if (!s.neighborhood) out.push('location');
   else if (!inOurArea(s.neighborhood)) out.push('outside');
-  if (s.age_min == null && s.age_max == null) out.push('ages');
+  if (s.age_min == null && s.age_max == null && !s.ages_note) out.push('ages');
   if (RESTRICTED.test(`${s.serves ?? ''} ${s.description ?? ''}`)) out.push('restricted');
   return out;
 }

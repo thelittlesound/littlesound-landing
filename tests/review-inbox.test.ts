@@ -23,4 +23,6 @@ ok(AREA_ORDER[0] === 'West Seattle' && AREA_ORDER.at(-1) === OTHER_AREA && AREA_
 ok(agesText(5, 14) === '5–14' && agesText(5, 18) === '5+' && agesText(0, 18) === 'All ages', 'ages text');
 ok(agesText(6, null) === '6+' && agesText(null, 12) === 'Up to 12' && agesText(null, null) === null && agesText(7, 7) === '7', 'partial ages');
 
+ok(reviewReasons({ ...base, age_min: null, age_max: null, ages_note: 'Kids and teens' }).length === 0, 'their age words count as ages');
+ok(reviewReasons({ ...base, neighborhood: 'Eastside' }).length === 0 && reviewReasons({ ...base, neighborhood: 'South End' }).length === 0, 'area buckets are in our area');
 console.log(`${pass} passed, ${fail} failed`);

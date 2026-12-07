@@ -19,7 +19,7 @@ export interface AgesInput {
 }
 export type AgesResult =
   | { found: true; ageMin: number; ageMax: number; openEnded: boolean; scope: 'program' | 'provider'; evidence: string; sourceUrl: string; note: string }
-  | { found: false; note: string; sourceUrl?: string }
+  | { found: false; note: string; sourceUrl?: string; /** Their age words when the site gives no numbers ("kids and teens"). */ words?: string }
   | { error: string };
 
 const RECORD_TOOL = {
@@ -35,6 +35,10 @@ const RECORD_TOOL = {
       source_url: { type: 'string', description: 'The page those words are on.' },
       open_ended: { type: 'boolean', description: 'true when the site gives only a lower age ("5 and up", "7+"); then age_max = 18' },
       scope: { type: 'string', enum: ['program', 'provider'], description: 'program = stated for this program; provider = one age line the provider gives for all its kids programs' },
+      age_words: {
+        type: ['string', 'null'],
+        description: 'Only when found = false: the exact words the site uses for who it is for, if any ("all ages", "kids and teens", "preschoolers", "U9–U19", "born 2009–2017"). Under 8 words. Null if the site says nothing about age.',
+      },
       note: { type: 'string', description: 'One short line: how you got the range (e.g. "Grades 1–12 → 6–18"), or why not found.' },
     },
     required: ['found', 'note'],
@@ -43,7 +47,7 @@ const RECORD_TOOL = {
 
 const SYSTEM = `You find the ages a children's program serves, using only the provider's own website.
 
-Fetch the website you're given. If the ages aren't on that page, fetch up to 3 more pages linked from it on the same site (programs, classes, camps, registration, FAQ, schedule) or the provider's own registration/booking pages linked from it.
+Fetch the website you're given. If the ages aren't on that page, fetch up to 5 more pages linked from it on the same site (programs, classes, camps, ages, registration, FAQ, schedule, teams, tryouts, PDFs of schedules) or the provider's own registration/booking pages linked from it (6crickets, Jackrabbit, iClassPro, ActiveNet, SportsEngine, LeagueApps, TeamSnap).
 
 Rules:
 - Only use what the provider's site states. Never guess from the type of program, and never use directories, reviews or news.
@@ -51,7 +55,7 @@ Rules:
 - Grades → ages: Pre-K = 4, K = 5, grade N = age N+5 at the low end and N+6 at the high end (Grades 1–12 → 6–18; K–5 → 5–11; middle school → 11–14; high school → 14–18).
 - Open-ended ages count: "5 and up", "ages 7+", "5 and older" → age_min 5, age_max 18, open_ended true.
 - If this program's pages give no ages but the provider states one age range for all its kids programs (home page, FAQ), use it with scope "provider". Otherwise scope "program".
-- "Teens", "tweens", "youth" or "kids" alone are not enough: found = false.
+- Words without numbers ("all ages", "kids and teens", "teens", "preschoolers", U-ages like "U9–U19", birth years) are not a range: found = false, and copy those exact words into age_words. "Kids", "youth" or "children" alone: age_words null.
 - Adults-and-kids programs: give the youth range only.
 - Quote the exact words in evidence.
 Always finish by calling record_ages exactly once.`;
@@ -72,7 +76,7 @@ export async function findAges(input: AgesInput): Promise<AgesResult> {
     model,
     max_tokens: 4000,
     system: SYSTEM,
-    tools: [{ type: 'web_fetch_20250910', name: 'web_fetch', max_uses: 4, max_content_tokens: 8000 }, RECORD_TOOL],
+    tools: [{ type: 'web_fetch_20250910', name: 'web_fetch', max_uses: 6, max_content_tokens: 8000 }, RECORD_TOOL],
     ...modelOptions(model),
   };
   request.tool_choice = { type: 'auto' };
@@ -105,7 +109,7 @@ export async function findAges(input: AgesInput): Promise<AgesResult> {
   }
 
   const use = (body?.content ?? []).find((c: { type: string; name?: string }) => c.type === 'tool_use' && c.name === RECORD_TOOL.name);
-  const r = use?.input as { found?: boolean; age_min?: number | null; age_max?: number | null; open_ended?: boolean; scope?: string; evidence?: string; source_url?: string; note?: string } | undefined;
+  const r = use?.input as { found?: boolean; age_min?: number | null; age_max?: number | null; open_ended?: boolean; scope?: string; evidence?: string; source_url?: string; note?: string; age_words?: string | null } | undefined;
   if (!r) return { error: body?.stop_reason === 'pause_turn' ? 'Ran out of time; try again.' : 'Finished without an answer; try again.' };
   const ok = (n: unknown) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 21;
   if (r.found && ok(r.age_min) && ok(r.age_max) && (r.age_min as number) <= (r.age_max as number)) {
@@ -120,5 +124,6 @@ export async function findAges(input: AgesInput): Promise<AgesResult> {
       note: String(r.note ?? '').slice(0, 200),
     };
   }
-  return { found: false, note: String(r.note ?? 'Ages not stated on their site.').slice(0, 200), sourceUrl: r.source_url };
+  const words = typeof r.age_words === 'string' && r.age_words.trim() ? r.age_words.trim().slice(0, 60) : undefined;
+  return { found: false, note: String(r.note ?? 'Ages not stated on their site.').slice(0, 200), sourceUrl: r.source_url, words };
 }

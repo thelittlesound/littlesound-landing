@@ -73,5 +73,9 @@ ok(!('skip' in unk) && unk.neighborhood === null, 'the searched area with no add
 const wsc = cleanClub({ organization: 'Alki Club', website: 'https://alki.example', neighborhood: 'West Seattle', address: '2700 Alki Ave SW, Seattle, WA 98116' }, DISCOVERY_AREAS[0]);
 ok(!('skip' in wsc) && wsc.neighborhood === 'West Seattle', 'a real West Seattle address stays West Seattle');
 
+const words = cleanClub({ organization: 'Code Kids', website: 'https://codekids.example', neighborhood: 'Renton', age_words: 'kids and teens' }, DISCOVERY_AREAS[0], '2026-12-06');
+ok(!('skip' in words) && words.ageMin === 5 && words.ageMax === 18 && words.agesNote === 'Kids and teens', 'age words → range + note');
+const nums = cleanClub({ organization: 'Num', website: 'https://num.example', age_min: 6, age_max: 10, age_words: 'all ages' }, DISCOVERY_AREAS[0], '2026-12-06');
+ok(!('skip' in nums) && nums.ageMin === 6 && nums.agesNote === null, 'numbers win over words');
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

@@ -14,12 +14,15 @@ export async function GET() {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const [catalog, sourcesRes, draftsRes, suggestionsRes, datesRes] = await Promise.all([
+  const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  const [catalog, sourcesRes, draftsRes, suggestionsRes, datesRes, autoRes] = await Promise.all([
     getListingsForDates(),
     supabaseAdmin.from('listing_sources').select('activity_id, last_checked_at, last_status, last_message, checked_urls'),
     supabaseAdmin.from('date_drafts').select('*').eq('status', 'pending').order('created_at', { ascending: true }),
     supabaseAdmin.from('suggested_listings').select('*').in('status', ['pending', 'held']).order('created_at', { ascending: true }),
     supabaseAdmin.from('activity_dates').select('activity_id, approved_by'),
+    // Added automatically in the last 30 days, for the Undo log (supabase/age-words.sql).
+    supabaseAdmin.from('suggested_listings').select('*').eq('status', 'added').eq('auto_added', true).gte('reviewed_at', since).order('reviewed_at', { ascending: false }),
   ]);
 
   const sources = new Map(
@@ -79,6 +82,7 @@ export async function GET() {
       current: currentByActivity.get(d.activity_id) ?? [],
     })),
     suggestions: suggestionsRes.data ?? [],
+    autoAdded: autoRes.error ? [] : autoRes.data ?? [],
     aiConfigured: !!process.env.ANTHROPIC_API_KEY,
     scheduleConfigured: !!process.env.CRON_SECRET,
     jsReader: !!(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN),

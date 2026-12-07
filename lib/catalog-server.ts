@@ -18,6 +18,10 @@ export interface ProviderActivity {
   ageMax: number;
   /** false when the listing has no ages on file (shown as 0–18 for matching only). */
   agesKnown?: boolean;
+  /** Ages in the provider's words ("Kids and teens"): the card quotes them; ageMin/ageMax are the range behind them. */
+  agesNote?: string | null;
+  /** Area buckets (Eastside, South End, North End, Citywide): the places its site names. */
+  areaNote?: string | null;
   /** null when no fee was given (shown as "Fees on their site", not $0). */
   price: number | null;
   priceUnit: string;
@@ -75,6 +79,8 @@ export async function getProviderActivities(): Promise<{ activities: ProviderAct
     subcategory: s.subcategory ?? null,
     neighborhood: s.neighborhood ?? 'Seattle',
     agesKnown: s.age_min != null && s.age_max != null,
+    agesNote: s.ages_note ?? null, // supabase/age-words.sql; undefined until it runs
+    areaNote: s.area_note ?? null,
     ageMin: s.age_min ?? 0,
     ageMax: s.age_max ?? 18,
     price: s.price ?? null,
