@@ -24,7 +24,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
   if (!s) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   if (action === 'undo') {
     const r = await undoAutoAdd(s, admin.email || 'admin');
-    if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status });
+    if ('error' in r) return NextResponse.json({ error: r.error }, { status: r.status });
     return NextResponse.json({ success: true });
   }
   if (s.status !== 'pending' && s.status !== 'held') return NextResponse.json({ error: `Already ${s.status}.` }, { status: 409 });
@@ -56,6 +56,6 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
   // An admin can correct the neighborhood and ages on the card before adding.
   const e = (edits && typeof edits === 'object' ? edits : {}) as Record<string, unknown>;
   const r = await addSuggestion(s, { edits: e, reviewer: reviewed.reviewed_by });
-  if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status });
+  if ('error' in r) return NextResponse.json({ error: r.error }, { status: r.status });
   return NextResponse.json({ success: true, activityId: r.activityId });
 }

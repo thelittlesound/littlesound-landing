@@ -34,7 +34,7 @@ export function readyForAutoAdd(s: Record<string, any>): boolean {
 export async function autoAddIfReady(s: Record<string, any>): Promise<string | undefined> {
   if (!readyForAutoAdd(s)) return undefined;
   const r = await addSuggestion(s, { reviewer: AUTO_REVIEWER, auto: true });
-  return r.ok ? r.activityId : undefined;
+  return 'activityId' in r ? r.activityId : undefined; // `in` narrows with strict off; `r.ok` doesn't
 }
 
 export async function secondLookStep(s: Record<string, any>): Promise<SecondLookResult> {
