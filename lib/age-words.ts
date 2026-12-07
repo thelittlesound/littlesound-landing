@@ -47,7 +47,10 @@ export function agesFromWords(words: unknown, today: string): WordAges | null {
   if (/\ball ages\b|\bany age\b|\bevery age\b|\bages? 0\s*(-|–|to)\s*99\b/.test(w)) return { ageMin: 0, ageMax: 18, note: 'All ages' };
 
   // U-ages: "U9–U19" → 7–18, "U12" → 10–11 (Under-12 players are 10 and 11).
-  const u = [...w.matchAll(/\bu-?(\d{1,2})\b/g)].map((m) => Number(m[1])).filter((n) => n >= 4 && n <= 20);
+  // "10U" is the same as "U10" (Evan, 2026-12-07).
+  const u = [...w.matchAll(/\bu-?(\d{1,2})\b|\b(\d{1,2})-?u\b/g)]
+    .map((m) => Number(m[1] ?? m[2]))
+    .filter((n) => n >= 4 && n <= 20);
   if (u.length) return { ageMin: Math.max(0, Math.min(...u) - 2), ageMax: Math.min(18, Math.max(...u) - 1), note };
 
   // Birth years: "born 2009–2017", "2015-2018 birth years".
