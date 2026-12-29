@@ -52,7 +52,7 @@ export default function RemoveChild({ id, label, saved, sessions, plus }: { id: 
       )}
       <div className={`${CARD} flex flex-col gap-2.5 text-[15px] leading-relaxed text-text-mid`}>
         <h2 className="text-[16px] font-semibold text-text-dark">Changed your mind?</h2>
-        <p>You can bring {label} back for 30 days from Your family. After that, their details are erased for good.</p>
+        <p>You can bring {label} back for 30 days from Family details. After that, their details are erased for good.</p>
         <p>This doesn’t cancel a spot you’ve booked. Check with the provider.</p>
       </div>
       {error && <ErrorNote>{error}</ErrorNote>}

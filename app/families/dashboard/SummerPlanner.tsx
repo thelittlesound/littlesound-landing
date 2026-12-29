@@ -97,7 +97,7 @@ export default function SummerPlanner({
   if (!data.kids.length) {
     return (
       <div className="bg-white rounded-[24px] p-6 text-[14px] text-text-mid">
-        Add your kids in <a href="/families/account" className="font-semibold text-teal-700 underline">your profile</a> to plan each child&apos;s summer, week by week.
+        Add your kids in <a href="/families/account" className="font-semibold text-teal-700 underline">Family details</a> to plan each child&apos;s summer, week by week.
       </div>
     );
   }

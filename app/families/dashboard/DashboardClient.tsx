@@ -332,7 +332,7 @@ export default function DashboardClient({
         <div id="family-profile" className="scroll-mt-24 bg-white rounded-[20px] shadow-[0_4px_20px_rgba(10,74,90,0.07)] p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-display text-[24px] font-normal text-text-dark">
-              Your family
+              Family details
             </h2>
             <a
               href="/families/account"

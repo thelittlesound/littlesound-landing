@@ -129,7 +129,7 @@ export default function AccountClient({ family, removed, emailNote }: { family: 
   );
 
   return (
-    <Shell back="/families/dashboard" backLabel="My dashboard" title="Your family" intro="Keep this current so our ideas fit your kids.">
+    <Shell back="/families/dashboard" backLabel="My dashboard" title="Family details" intro="Keep this current so our ideas fit your kids.">
       {note && <p role="status" className="text-[14.5px] leading-relaxed text-success-dark bg-success-light rounded-[14px] px-4 py-3 break-words">{note}</p>}
 
       <section className={CARD}>

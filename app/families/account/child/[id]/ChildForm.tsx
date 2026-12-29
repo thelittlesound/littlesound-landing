@@ -31,7 +31,7 @@ export default function ChildForm({ kid }: { kid: AccountKid | null }) {
 
   const who = name.trim() || (kid ? kid.label : '');
   return (
-    <Shell back="/families/account" backLabel="Your family" title={kid ? `${kid.label}’s details` : 'Add a child'}>
+    <Shell back="/families/account" backLabel="Family details" title={kid ? `${kid.label}’s details` : 'Add a child'}>
       <form onSubmit={save} noValidate className={`${CARD} flex flex-col gap-5`}>
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-[2fr_1fr] gap-3">

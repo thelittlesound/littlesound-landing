@@ -2,7 +2,7 @@ import { loadFamily, loadRemovedKids } from './load';
 import AccountClient from './AccountClient';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Your family | Little Sound' };
+export const metadata = { title: 'Family details | Little Sound' };
 
 export default async function FamilyAccountPage({ searchParams }: { searchParams?: { email?: string } }) {
   const { userId, ...family } = await loadFamily();
