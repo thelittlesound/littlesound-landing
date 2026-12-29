@@ -7,7 +7,9 @@ const base = { firstName: 'Jo <b>', until: 'January 28', siteUrl: 'https://www.t
 const c = buildAccountEmail('closed', base), r = buildAccountEmail('reminder', base), e = buildAccountEmail('erased', { ...base, firstName: null });
 ok(c.html.includes('January 28') && r.html.includes('January 28') && r.subject.includes('January 28'), 'closing emails give the date');
 ok(c.html.includes('/families/login?next=/families/closed') && r.html.includes('/families/login?next=/families/closed'), 'and a way back');
-ok(!e.html.includes('/families/') && e.html.includes('<p style="margin:0 0 16px;">Hi,</p>'), 'the erased email has no account link, and works without a name');
+ok(!e.html.includes('/families/') && e.html.includes('Hi there,'), 'the erased email has no account link, and works without a name');
+for (const m of [c, r, e]) ok(m.html.includes('background:#F5EFE0') && m.html.includes('Less searching. More living.') && !m.html.includes('Email settings') && !m.html.includes('Unsubscribe') && m.text.includes('Kelly Sherman'), `${m.tag}: branded, signed, plain text too, no dead settings link`);
+ok(!r.subject.includes('undefined') && !/<[a-z]/i.test(buildAccountEmail('closed', { ...base, firstName: 'Jo' }).text), 'subject and plain text are clean');
 ok(!c.html.includes('<b>'), 'names are escaped');
 
 const root = process.env.LS_ROOT;

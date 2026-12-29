@@ -49,7 +49,7 @@ export default function ClosedClient(p: { name: string; email: string; closedOn:
         <section className={`${CARD} flex flex-col gap-2.5 text-[15px] leading-relaxed text-text-mid`}>
           <h2 className="text-[16px] font-semibold text-text-dark">What comes back</h2>
           <ul className="list-disc pl-[18px] flex flex-col gap-1.5">
-            {kids && <li>{kids}, with their interests</li>}
+            {kids && <li>{kids.charAt(0).toUpperCase() + kids.slice(1)}, with their interests</li>}
             <li>Your saved activities and plans</li>
             <li>Your calendar link and email choices</li>
             {p.plan === 'tester' && <li>Your free Plus</li>}

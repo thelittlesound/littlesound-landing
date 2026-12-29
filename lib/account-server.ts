@@ -61,8 +61,8 @@ export async function stopBilling(userId: string, now: boolean): Promise<void> {
 }
 
 export async function sendAccountEmail(kind: AccountEmailKind, to: { email: string; firstName: string | null }, until?: string): Promise<boolean> {
-  const { subject, html, tag } = buildAccountEmail(kind, { firstName: to.firstName, until, siteUrl: SITE_URL });
-  return (await sendEmailWithId({ to: to.email, toName: to.firstName ?? undefined, subject, html, tags: [tag] })) !== null;
+  const { subject, html, text, tag } = buildAccountEmail(kind, { firstName: to.firstName, until, siteUrl: SITE_URL });
+  return (await sendEmailWithId({ to: to.email, toName: to.firstName ?? undefined, subject, html, text, tags: [tag] })) !== null;
 }
 
 export async function firstNameOf(userId: string): Promise<string | null> {

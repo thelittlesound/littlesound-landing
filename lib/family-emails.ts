@@ -45,7 +45,7 @@ const TEAL = '#0D5C6E';
 const SERIF = "'Cormorant Garamond',Georgia,'Times New Roman',serif";
 const SANS = "'DM Sans',Helvetica,Arial,sans-serif";
 
-type Block =
+export type Block =
   | { p: string; strong?: boolean }
   | { steps: { title: string; text: string; icon: 'search' | 'save' | 'calendar' }[] }
   | { list: string[] }
@@ -95,17 +95,19 @@ function blockText(b: Block): string {
   return `${b.button.label}: ${b.button.href}${after}`;
 }
 
-function shell(opts: {
+/** The branded email: used by the welcome series and the account emails (lib/account-emails.ts). */
+export function shell(opts: {
   preview: string;
   heading: string;
   blocks: Block[];
-  footer: { why: string; unsubscribeUrl: string | null; siteUrl: string };
+  /** `settings: false`: no "Email settings" link (a closed or erased account has none). */
+  footer: { why: string; unsubscribeUrl: string | null; siteUrl: string; settings?: boolean };
 }): { html: string; text: string } {
   const { preview, heading, blocks, footer } = opts;
   const settings = `${footer.siteUrl}/families/dashboard`;
   const footerLinks = [
     footer.unsubscribeUrl ? `<a href="${esc(footer.unsubscribeUrl)}" style="color:${MUTED};">Unsubscribe from tips</a>` : '',
-    `<a href="${settings}" style="color:${MUTED};">Email settings</a>`,
+    footer.settings === false ? '' : `<a href="${settings}" style="color:${MUTED};">Email settings</a>`,
     `<a href="${footer.siteUrl}" style="color:${MUTED};">thelittlesound.com</a>`,
   ]
     .filter(Boolean)
@@ -144,7 +146,7 @@ ${blocks.map(blockHtml).join('\n')}
     '--',
     footer.why,
     footer.unsubscribeUrl ? `Unsubscribe from tips: ${footer.unsubscribeUrl}` : '',
-    `Email settings: ${settings}`,
+    footer.settings === false ? '' : `Email settings: ${settings}`,
   ]
     .filter((l, i, a) => !(l === '' && a[i - 1] === ''))
     .join('\n')

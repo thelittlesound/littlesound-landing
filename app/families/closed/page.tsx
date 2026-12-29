@@ -3,7 +3,6 @@ import { createSupabaseServerClient } from '@/lib/supabase-server';
 import { getPlan } from '@/lib/billing-server';
 import { dayText, firstNameOf, getClosure } from '@/lib/account-server';
 import { getKids } from '@/lib/family-calendar-server';
-import { kidLabel } from '@/lib/calendar-grid';
 import ClosedClient from './ClosedClient';
 
 export const dynamic = 'force-dynamic';
@@ -27,7 +26,7 @@ export default async function ClosedPage() {
       closedOn={dayText(closure.closed_at)}
       until={dayText(closure.erase_after)}
       over={over}
-      kids={kids.map((k, i) => kidLabel(k, i))}
+      kids={kids.map((k) => k.name || (k.age != null ? `your ${k.age}-year-old` : 'your child'))}
       plan={plan.tester ? 'tester' : plan.plus ? 'paying' : 'free'}
       paidUntil={plan.renews ? dayText(plan.renews) : null}
     />
