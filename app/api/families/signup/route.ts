@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { createSupabaseServerClient } from '@/lib/supabase-server';
 import { normalizeInterests } from '@/lib/categories';
+import { PRIVACY_UPDATED, TERMS_UPDATED } from '@/lib/legal';
 
 interface Kid {
   age: number;
@@ -18,6 +19,7 @@ export async function POST(request: NextRequest) {
       neighborhood,
       kids,
       preferences,
+      agreed,
     }: {
       firstName: string;
       lastName: string;
@@ -26,6 +28,7 @@ export async function POST(request: NextRequest) {
       neighborhood?: string;
       kids?: Kid[];
       preferences?: string[];
+      agreed?: boolean;
     } = body;
 
     if (!firstName?.trim() || !lastName?.trim()) {
@@ -36,6 +39,9 @@ export async function POST(request: NextRequest) {
     }
     if (!password || password.length < 8) {
       return NextResponse.json({ error: 'Password must be at least 8 characters' }, { status: 400 });
+    }
+    if (agreed !== true) {
+      return NextResponse.json({ error: 'Please go back and agree to the Terms of Service and Privacy Policy.' }, { status: 400 });
     }
 
     // ── 1. Create the auth account ──────────────────────────────────────────
@@ -96,6 +102,14 @@ export async function POST(request: NextRequest) {
       // Account exists even if the profile write failed — don't block the
       // family, they can fill it in from the dashboard.
     }
+
+    // Which terms and policy they agreed to, and when. On its own, so a
+    // problem here can't lose the family's profile.
+    const { error: agreedError } = await supabaseAdmin
+      .from('profiles')
+      .update({ agreed_at: new Date().toISOString(), agreed_terms: TERMS_UPDATED, agreed_privacy: PRIVACY_UPDATED })
+      .eq('id', data.user.id);
+    if (agreedError) console.error('Signup agreement not saved (run supabase/signup-agreement.sql):', agreedError.message);
 
     return NextResponse.json(
       {

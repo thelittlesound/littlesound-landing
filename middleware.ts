@@ -46,7 +46,9 @@ const GATE_COOKIE = 'ls_site_access';
 // token in the query, which the gate would drop; the page it opens is gated.
 // /api/families/news/unsubscribe: signed link, like the alerts one.
 // /api/brevo/webhook: Brevo can't type the password; the route checks a key.
-const GATE_EXEMPT_PATHS = ['/unlock', '/api/site-gate', '/api/cron', '/api/calendar', '/api/families/alerts/unsubscribe', '/api/families/news/unsubscribe', '/api/stripe/webhook', '/api/brevo/webhook', '/auth/confirm'];
+// /privacy, /terms: anyone can read these before they join or share anything.
+// The logo is the only picture on them.
+const GATE_EXEMPT_PATHS = ['/unlock', '/api/site-gate', '/api/cron', '/api/calendar', '/api/families/alerts/unsubscribe', '/api/families/news/unsubscribe', '/api/stripe/webhook', '/api/brevo/webhook', '/auth/confirm', '/privacy', '/terms', '/images/logo-waves.svg'];
 
 // Family routes that still work while an account is closed: coming back or
 // erasing, signing up, and the signed unsubscribe links in emails.

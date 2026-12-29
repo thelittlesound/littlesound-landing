@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { PRIVACY_UPDATED } from '@/lib/legal';
 
 // Every sentence here must be true of the site today. If the site starts
 // collecting, sharing or keeping something new, change this page first.
@@ -13,7 +14,7 @@ export default function PrivacyPolicy() {
   return (
     <main style={{ maxWidth: '720px', margin: '0 auto', padding: '4rem 1.5rem', fontFamily: "'DM Sans', sans-serif", color: '#1C3A4A', lineHeight: '1.7' }}>
       <h1 style={{ fontFamily: "'Cormorant Garamond', serif", fontWeight: 300, fontSize: '3rem', marginBottom: '0.5rem' }}>Privacy Policy</h1>
-      <p style={{ color: '#4F6672', fontSize: '0.875rem', marginBottom: '2rem' }}>Last updated: December 29, 2026</p>
+      <p style={{ color: '#4F6672', fontSize: '0.875rem', marginBottom: '2rem' }}>Last updated: {PRIVACY_UPDATED}</p>
 
       <h2 style={h2}>The short version</h2>
       <ul style={list}>
@@ -31,7 +32,7 @@ export default function PrivacyPolicy() {
         <li><strong>Family account:</strong> your first and last name, email address and password. Our account service stores the password in scrambled form, so we can’t read it.</li>
         <li><strong>Your family, if you choose:</strong> your neighborhood and, for each child, a first name or nickname, age and interests. Please don’t give us a child’s last name, birthday, school or health details.</li>
         <li><strong>Your plans:</strong> activities you save, sessions, reminders, summer plans, budget limits and costs you enter.</li>
-        <li><strong>Your choices:</strong> email settings, promo codes and membership status.</li>
+        <li><strong>Your choices:</strong> email settings, promo codes and membership status, and when you agreed to our terms and this policy.</li>
         <li><strong>Earlier email list:</strong> your email address and the name you gave us. Our website no longer offers this sign-up.</li>
         <li><strong>Messages:</strong> what you write when you contact us or answer our questions.</li>
         <li><strong>Provider account:</strong> your name, email, phone, website, business details, listings, and any listing claim, including your role and message.</li>

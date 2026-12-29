@@ -3,6 +3,7 @@
 import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { safeNext } from '@/lib/safe-next';
+import LegalStrip from '../components/LegalStrip';
 
 function UnlockForm() {
   const router = useRouter();
@@ -40,7 +41,8 @@ function UnlockForm() {
   }
 
   return (
-    <main className="min-h-screen bg-teal-800 flex items-center justify-center px-4">
+    <main className="min-h-screen bg-teal-800 flex flex-col">
+      <div className="flex-1 flex items-center justify-center px-4 pt-24 pb-12">
       <div className="bg-white rounded-[24px] shadow-[0_4px_32px_rgba(10,74,90,0.2)] w-full max-w-[400px] p-8 md:p-10">
         <h1 className="font-display text-[32px] font-light text-text-dark mb-2">
           Little Sound
@@ -76,6 +78,8 @@ function UnlockForm() {
           </button>
         </form>
       </div>
+      </div>
+      <LegalStrip dark />
     </main>
   );
 }

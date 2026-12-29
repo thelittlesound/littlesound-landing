@@ -1,8 +1,10 @@
+import { TERMS_UPDATED } from '@/lib/legal';
+
 export default function TermsOfService() {
   return (
     <main style={{ maxWidth: "720px", margin: "0 auto", padding: "4rem 1.5rem", fontFamily: "'DM Sans', sans-serif", color: "#1C3A4A", lineHeight: "1.7" }}>
       <h1 style={{ fontFamily: "'Cormorant Garamond', serif", fontWeight: 300, fontSize: "3rem", marginBottom: "0.5rem" }}>Terms of Service</h1>
-      <p style={{ color: "#7A9AAA", fontSize: "0.875rem", marginBottom: "3rem" }}>Last updated: November 2026</p>
+      <p style={{ color: "#7A9AAA", fontSize: "0.875rem", marginBottom: "3rem" }}>Last updated: {TERMS_UPDATED}</p>
  
       <p>By creating a family or provider account, or otherwise using our website at thelittlesound.com, you agree to these terms. Please read them — they're short and written in plain English.</p>
  

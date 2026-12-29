@@ -16,6 +16,7 @@ import { siteName } from '@/lib/age-words';
 import { DISCOVER_KEY, takeDiscoverStart } from '@/lib/analytics';
 import { GOALS, picksFor, type Goal } from '@/lib/picks';
 import SearchBox from './SearchBox';
+import LegalStrip from '../components/LegalStrip';
 import { CATEGORY_NAMES, CATEGORY_TINTS } from '@/lib/categories';
 import { ICONS } from '@/app/components/LineIcon';
 
@@ -1050,6 +1051,8 @@ export default function Discover() {
           </p>
         </div>
       </section>
+
+      <LegalStrip dark />
     </main>
   );
 }

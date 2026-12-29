@@ -26,6 +26,7 @@ interface FormState {
   neighborhood: string;
   kids: Kid[];
   preferences: string[];
+  agreed: boolean;
 }
 
 interface Errors {
@@ -34,6 +35,7 @@ interface Errors {
   email?: string;
   password?: string;
   confirmPassword?: string;
+  agreed?: string;
 }
 
 export default function FamilySignupPage() {
@@ -48,6 +50,7 @@ export default function FamilySignupPage() {
     neighborhood: '',
     kids: [{ age: '' }],
     preferences: [],
+    agreed: false,
   });
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -68,6 +71,7 @@ export default function FamilySignupPage() {
     if (!form.email.trim() || !/\S+@\S+\.\S+/.test(form.email)) e.email = 'Valid email required';
     if (!form.password || form.password.length < 8) e.password = 'At least 8 characters';
     if (form.confirmPassword !== form.password) e.confirmPassword = "Passwords don't match";
+    if (!form.agreed) e.agreed = 'Please tick the box to continue.';
     return e;
   }
 
@@ -124,6 +128,7 @@ export default function FamilySignupPage() {
             .filter((k) => k.age.trim() !== '')
             .map((k) => ({ age: Number(k.age) })),
           preferences: form.preferences,
+          agreed: form.agreed,
         }),
       });
 
@@ -257,6 +262,32 @@ export default function FamilySignupPage() {
               error={errors.confirmPassword}
               autoComplete="new-password"
             />
+
+            {/* Agreed before we ask anything about their kids. */}
+            <div className="flex flex-col gap-2">
+              <div className="flex items-start gap-3">
+                <input
+                  id="agree"
+                  type="checkbox"
+                  checked={form.agreed}
+                  onChange={(e) => set('agreed', e.target.checked)}
+                  aria-invalid={!!errors.agreed}
+                  aria-describedby={errors.agreed ? 'agree-error' : undefined}
+                  className="w-[22px] h-[22px] shrink-0 accent-teal-800 cursor-pointer"
+                />
+                <label htmlFor="agree" className="min-h-[44px] text-[14px] leading-relaxed text-text-mid cursor-pointer">
+                  I&apos;m 18 or older, and I agree to the{' '}
+                  <a href="/terms" target="_blank" rel="noopener" className="font-medium text-teal-800 underline underline-offset-2">Terms of Service</a>
+                  {' '}and{' '}
+                  <a href="/privacy" target="_blank" rel="noopener" className="font-medium text-teal-800 underline underline-offset-2">Privacy Policy</a>.
+                </label>
+              </div>
+              {errors.agreed && (
+                <p id="agree-error" role="alert" className="text-[14px] text-error-dark bg-error-light rounded-[10px] px-3.5 py-2.5">
+                  {errors.agreed}
+                </p>
+              )}
+            </div>
 
             <button
               type="submit"
