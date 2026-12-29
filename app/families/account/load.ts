@@ -58,6 +58,24 @@ export async function loadFamily() {
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'America/Los_Angeles' });
 
+const CLEARED: Record<string, string> = { saved: 'Saved activities', summer: 'summer plans', budgets: 'season budgets' };
+
+/** What the family cleared in the last 30 days and can still bring back. */
+export async function loadCleared(userId: string): Promise<{ id: string; label: string; until: string }[]> {
+  const { data, error } = await supabaseAdmin
+    .from('cleared_items')
+    .select('id, what, erase_after')
+    .eq('user_id', userId)
+    .gt('erase_after', new Date().toISOString())
+    .order('cleared_at', { ascending: false });
+  if (error) return []; // before supabase/account-changes.sql has been run
+  return (data ?? []).map((r) => {
+    const names = ((r.what as string[]) ?? []).map((w) => CLEARED[w] ?? w);
+    const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] ?? 'Cleared items';
+    return { id: r.id as string, label: list.charAt(0).toUpperCase() + list.slice(1), until: day(r.erase_after as string) };
+  });
+}
+
 /** Children removed in the last 30 days, who can still come back. */
 export async function loadRemovedKids(userId: string): Promise<{ id: string; label: string; until: string }[]> {
   const { data, error } = await supabaseAdmin

@@ -54,5 +54,7 @@ export async function POST(request: NextRequest) {
     console.error('signup_reminders upsert error:', error);
     return NextResponse.json({ error: 'Could not set the reminder. Please try again.' }, { status: 500 });
   }
+  // Asking for one turns reminder emails back on if they'd been switched off.
+  await supabaseAdmin.from('profiles').update({ email_reminders: true }).eq('id', user.id).eq('email_reminders', false);
   return NextResponse.json({ success: true, on: true });
 }

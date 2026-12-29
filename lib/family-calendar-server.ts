@@ -126,6 +126,10 @@ export async function getPicks(userId: string): Promise<PickRow[]> {
  */
 export async function buildFamilyFeed(userId: string, now = new Date()): Promise<string> {
   const today = seattleToday(now);
+  // Closed account: an empty calendar, so its events leave the family's phones.
+  // Restoring fills the same link again.
+  const { data: closure } = await supabaseAdmin.from('account_closures').select('user_id').eq('user_id', userId).maybeSingle();
+  if (closure) return buildCalendar({ name: 'Little Sound', events: [], now, refreshHours: 6 });
   const saved = await getSaved(userId);
   const byId = new Map(saved.map((s) => [s.activityId, s]));
   const picks = (await getPicks(userId)).filter((p) => p.status !== 'gone' && byId.has(p.activity_id));

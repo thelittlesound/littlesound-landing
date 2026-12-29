@@ -16,7 +16,13 @@ interface Family {
 }
 type Field = 'name' | 'neighborhood' | 'email' | 'password';
 
-export default function AccountClient({ family, removed, emailNote }: { family: Family; removed: { id: string; label: string; until: string }[]; emailNote: 'done' | 'half' | null }) {
+interface Undo {
+  id: string;
+  label: string;
+  until: string;
+}
+
+export default function AccountClient({ family, removed, cleared, plusUntil, emailNote }: { family: Family; removed: Undo[]; cleared: Undo[]; plusUntil: string | null; emailNote: 'done' | 'half' | null }) {
   const router = useRouter();
   const [open, setOpen] = useState<Field | null>(null);
   const [form, setForm] = useState({ first: '', last: '', area: '', email: '', password: '', next: '' });
@@ -88,14 +94,21 @@ export default function AccountClient({ family, removed, emailNote }: { family: 
     }
   }
 
-  async function restore(id: string) {
+  async function restore(id: string, url: string, body: unknown) {
     setBusy(id);
     setRestoreError('');
-    const problem = await send('/api/families/kids', { action: 'restore', kidId: id });
+    const problem = await send(url, body);
     setBusy(null);
     if (problem) return setRestoreError(problem);
     router.refresh();
   }
+
+  // Everything with a 30-day way back, in one card.
+  const undo = [
+    ...removed.map((r) => ({ ...r, text: `can come back until ${r.until}. After that, their details are erased for good.`, button: 'Bring back', url: '/api/families/kids', body: { action: 'restore', kidId: r.id } })),
+    ...cleared.map((r) => ({ ...r, text: `can come back until ${r.until}. After that, they’re erased for good.`, button: 'Bring back', url: '/api/families/clear', body: { action: 'restore', id: r.id } })),
+    ...(plusUntil ? [{ id: 'plus', label: 'Plus', text: `is off. You can turn it back on, free, until ${plusUntil}.`, button: 'Turn on', url: '/api/families/plus', body: { action: 'restore' } }] : []),
+  ];
 
   const row = (field: Field, label: string, value: string, fields: ReactNode) => (
     <div className="border-t border-cream-700 py-3">
@@ -154,16 +167,16 @@ export default function AccountClient({ family, removed, emailNote }: { family: 
         )}
       </section>
 
-      {removed.length > 0 && (
+      {undo.length > 0 && (
         <section className={CARD}>
-          <h2 className="text-[16px] font-semibold text-text-dark mb-1">Recently removed</h2>
-          {removed.map((r) => (
+          <h2 className="text-[16px] font-semibold text-text-dark mb-1">{removed.length === undo.length ? 'Recently removed' : 'You can still undo'}</h2>
+          {undo.map((r) => (
             <div key={r.id} className="flex items-center gap-3 py-3 border-t border-cream-700 first-of-type:border-t-0">
               <p className="flex-1 min-w-0 text-[14.5px] leading-snug text-text-mid break-words">
-                <span className="font-semibold text-text-dark">{r.label}</span> can come back until {r.until}. After that, their details are erased for good.
+                <span className="font-semibold text-text-dark">{r.label}</span> {r.text}
               </p>
-              <button type="button" disabled={!!busy} onClick={() => restore(r.id)} aria-label={`Bring back ${r.label}`} className="shrink-0 min-h-[44px] px-4 rounded-pill bg-teal-800 text-white text-[14px] font-semibold hover:bg-teal-700 disabled:opacity-60">
-                {busy === r.id ? 'One moment…' : 'Bring back'}
+              <button type="button" disabled={!!busy} onClick={() => restore(r.id, r.url, r.body)} aria-label={`${r.button}: ${r.label}`} className="shrink-0 min-h-[44px] px-4 rounded-pill bg-teal-800 text-white text-[14px] font-semibold hover:bg-teal-700 disabled:opacity-60">
+                {busy === r.id ? 'One moment…' : r.button}
               </button>
             </div>
           ))}
@@ -201,6 +214,12 @@ export default function AccountClient({ family, removed, emailNote }: { family: 
             <a href="/families/forgot-password" className="self-start min-h-[44px] inline-flex items-center text-[14px] font-medium text-teal-800 underline underline-offset-2">Forgot your current password?</a>
           </>
         ))}
+      </section>
+
+      <section className={`${CARD} flex flex-col gap-3`}>
+        <h2 className="font-display text-[26px] font-normal text-text-dark">Change or cancel</h2>
+        <p className="text-[15px] leading-relaxed text-text-mid">Your plans, a child, your emails or your whole account. You choose what goes and what stays.</p>
+        <a href="/families/account/change" className="self-start min-h-[44px] inline-flex items-center px-5 rounded-pill border-[1.5px] border-cream-700 text-[14px] font-semibold text-teal-800 hover:border-teal-700">See your choices</a>
       </section>
     </Shell>
   );

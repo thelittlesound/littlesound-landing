@@ -11,6 +11,7 @@ import { hasPlus } from '@/lib/billing';
 import { browsableKids } from '@/lib/kid-match';
 import { signupOpenings } from '@/lib/plus';
 import { getSignupCatalog } from '@/lib/plus-server';
+import { closedUserIds } from '@/lib/account-server';
 
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -35,6 +36,7 @@ interface ProfileRow {
   first_name: string | null;
   email: string | null;
   email_alerts: boolean | null;
+  email_reminders: boolean | null;
   kids?: unknown;
 }
 interface SavedRow {
@@ -96,16 +98,29 @@ export async function GET(request: NextRequest) {
       .map((b) => b.user_id)
   );
 
-  const userIds = [...new Set([...savedByUser.keys(), ...plusUsers])];
+  // Closed accounts hear nothing. If we can't tell who's closed, send nothing.
+  let closed: Set<string>;
+  try {
+    closed = await closedUserIds();
+  } catch (e) {
+    console.error('family-alerts closures read error:', e);
+    return NextResponse.json({ error: 'Could not read closed accounts' }, { status: 500 });
+  }
+  for (const id of closed) plusUsers.delete(id);
+  const userIds = [...new Set([...savedByUser.keys(), ...plusUsers])].filter((id) => !closed.has(id));
   if (!userIds.length) return NextResponse.json({ families: 0, emails: 0 });
 
   const activityIds = [...new Set(((savedRows ?? []) as SavedRow[]).map((r) => r.activity_id))];
   const dates = await getDatesByActivity(plusUsers.size ? undefined : activityIds);
 
-  const { data: profileRows } = await supabaseAdmin
+  const { data: profileRows, error: profErr } = await supabaseAdmin
     .from('profiles')
-    .select('id, first_name, email, email_alerts, kids')
+    .select('id, first_name, email, email_alerts, email_reminders, kids')
     .in('id', userIds);
+  if (profErr) {
+    console.error('family-alerts profiles read error (has supabase/account-changes.sql been run?):', profErr);
+    return NextResponse.json({ error: 'Could not read profiles' }, { status: 500 });
+  }
   const profiles = new Map(((profileRows ?? []) as ProfileRow[]).map((p) => [p.id, p]));
 
   // Plus: listings that fit each child join that family's alert list.
@@ -132,7 +147,8 @@ export async function GET(request: NextRequest) {
       saved: [...(savedByUser.get(userId) ?? []), ...(fittingByUser.get(userId) ?? [])],
       picks: picksByUser.get(userId) ?? [],
       dates,
-      reminders: remindersByUser.get(userId),
+      // "Reminders you asked for" switched off: they count as ordinary alerts.
+      reminders: profiles.get(userId)?.email_reminders === false ? undefined : remindersByUser.get(userId),
     });
 
     // 1. Keep picks in step with the listing's dates.

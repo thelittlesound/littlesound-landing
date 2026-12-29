@@ -42,3 +42,33 @@ export async function send(url: string, body: unknown): Promise<string | null> {
     return 'We couldn’t reach Little Sound. Check your connection and try again.';
   }
 }
+
+export const DANGER = 'min-h-[52px] rounded-pill bg-error-dark text-white text-[16px] font-semibold px-6 hover:opacity-90 disabled:opacity-60';
+export const WAITING = 'min-h-[52px] rounded-pill bg-cream-700 text-text-mid text-[16px] font-semibold px-6';
+
+/** One choice in a list: a radio (pick one) or a checkbox (pick any). */
+export function Choice({ type, name, checked, onChange, title, detail }: { type: 'radio' | 'checkbox'; name: string; checked: boolean; onChange: () => void; title: string; detail: string }) {
+  return (
+    <label className={`flex items-start gap-3 p-3.5 rounded-[14px] border-2 cursor-pointer ${checked ? 'border-teal-800' : 'border-cream-700'}`}>
+      <input type={type} name={name} checked={checked} onChange={onChange} className="mt-0.5 w-5 h-5 shrink-0 accent-teal-800" />
+      <span className="flex flex-col gap-1">
+        <span className="text-[16px] font-semibold text-text-dark">{title}</span>
+        <span className="text-[14px] leading-relaxed text-text-mid">{detail}</span>
+      </span>
+    </label>
+  );
+}
+
+/** Full-page teal message for the end of a flow. */
+export function Done({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <main className="min-h-screen bg-teal-800 text-white px-7 py-28 flex flex-col justify-center">
+      <div className="max-w-[480px] w-full mx-auto flex flex-col gap-5 text-[17px] leading-relaxed">
+        <LineIcon name="heart" size={44} color="#C4A882" />
+        <h1 className="font-display font-light text-[46px] leading-[1.05]">{title}</h1>
+        {children}
+      </div>
+    </main>
+  );
+}
+export const ON_TEAL = 'self-start min-h-[50px] inline-flex items-center rounded-pill bg-white text-teal-800 text-[15px] font-semibold px-7 hover:bg-cream-300';

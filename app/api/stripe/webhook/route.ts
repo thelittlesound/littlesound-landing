@@ -68,6 +68,9 @@ async function saveSubscription(sub: any) {
       .maybeSingle();
     userId = data?.user_id ?? null;
   }
+  // Erasing an account ends its subscription, and Stripe tells us after the
+  // family is gone: nothing left to update, so don't make Stripe retry.
+  if (!userId && sub.status === 'canceled') return;
   if (!userId) throw new Error(`no family for subscription ${sub.id}`);
 
   const { error } = await supabaseAdmin.from('family_billing').upsert(
@@ -82,5 +85,6 @@ async function saveSubscription(sub: any) {
     },
     { onConflict: 'user_id' }
   );
+  if (error?.code === '23503' && sub.status === 'canceled') return; // erased account
   if (error) throw new Error(`family_billing save failed: ${error.message}`);
 }

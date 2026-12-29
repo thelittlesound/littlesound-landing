@@ -11,7 +11,7 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 // their dashboard instead.
 const PORTALS = [
   {
-    protectedRoutes: ['/families/dashboard', '/families/plus', '/families/signups', '/families/budget', '/families/account'],
+    protectedRoutes: ['/families/dashboard', '/families/plus', '/families/signups', '/families/budget', '/families/account', '/families/closed'],
     authRoutes: ['/families/login', '/families/signup'],
     loginPath: '/families/login',
     dashboardPath: '/families/dashboard',
@@ -47,6 +47,10 @@ const GATE_COOKIE = 'ls_site_access';
 // /api/families/news/unsubscribe: signed link, like the alerts one.
 // /api/brevo/webhook: Brevo can't type the password; the route checks a key.
 const GATE_EXEMPT_PATHS = ['/unlock', '/api/site-gate', '/api/cron', '/api/calendar', '/api/families/alerts/unsubscribe', '/api/families/news/unsubscribe', '/api/stripe/webhook', '/api/brevo/webhook', '/auth/confirm'];
+
+// Family routes that still work while an account is closed: coming back or
+// erasing, signing up, and the signed unsubscribe links in emails.
+const OPEN_WHILE_CLOSED = ['/families/closed', '/api/families/account', '/api/families/signup', '/api/families/alerts/unsubscribe', '/api/families/news/unsubscribe'];
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
@@ -84,6 +88,20 @@ export async function middleware(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  // A closed family account (supabase/account-changes.sql) is off everywhere:
+  // its pages lead to "Welcome back" and its APIs refuse. Provider and admin
+  // pages on the same login are not affected.
+  const familyApi = path.startsWith('/api/families/');
+  const familyPage = PORTALS[0].protectedRoutes.some((r) => path === r || path.startsWith(`${r}/`));
+  if (user && (familyApi || familyPage) && !OPEN_WHILE_CLOSED.includes(path)) {
+    const { data: closure } = await supabaseAdmin.from('account_closures').select('user_id').eq('user_id', user.id).maybeSingle();
+    if (closure) {
+      return familyApi
+        ? NextResponse.json({ error: 'This account is closed. Sign in again to bring it back.' }, { status: 403 })
+        : NextResponse.redirect(new URL('/families/closed', request.url));
+    }
+  }
 
   for (const portal of PORTALS) {
     // Whole path segments only: /families/signups is not the /families/signup page.

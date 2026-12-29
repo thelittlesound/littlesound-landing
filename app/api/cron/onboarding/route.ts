@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { dueEmail, WINDOW_DAYS, type LogKind } from '@/lib/onboarding';
 import { getTesterEmails, sendFamilyEmail } from '@/lib/family-emails-server';
+import { closedUserIds } from '@/lib/account-server';
 
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -52,7 +53,14 @@ export async function GET(request: NextRequest) {
     console.error('[onboarding] profiles error:', profErr.message);
     return NextResponse.json({ error: 'Could not read profiles' }, { status: 500 });
   }
-  const families = (profiles ?? []).filter((p) => typeof p.email === 'string' && p.email);
+  let closed: Set<string>;
+  try {
+    closed = await closedUserIds();
+  } catch (e) {
+    console.error('[onboarding] closures read error:', e);
+    return NextResponse.json({ error: 'Could not read closed accounts' }, { status: 500 });
+  }
+  const families = (profiles ?? []).filter((p) => typeof p.email === 'string' && p.email && !closed.has(p.id as string));
   const familyIds = families.map((p) => p.id as string);
   if (!familyIds.length) return NextResponse.json({ checked: 0, sent: [] });
 
