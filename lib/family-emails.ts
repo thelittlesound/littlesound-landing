@@ -141,8 +141,7 @@ export function shell(opts: {
 <h1 style="margin:0 0 22px;font-family:${SERIF};font-weight:300;font-size:36px;line-height:1.12;color:${INK};">${heading}</h1>
 ${blocks.map(blockHtml).join('\n')}
 <div style="font-family:${SERIF};font-size:27px;font-weight:400;color:${TEAL};margin:8px 0 2px;">Kelly</div>
-<div style="font-family:${SANS};font-size:15px;font-weight:600;color:${INK};">Kelly Sherman</div>
-<div style="font-family:${SANS};font-size:14px;color:${MUTED};">Co-founder, Little Sound</div>
+<div style="font-family:${SANS};font-size:14px;color:${MUTED};">Co-founder</div>
 <div style="font-family:${SERIF};font-style:italic;font-size:18px;color:#1A7A8A;margin:12px 0 28px;">Less searching. More living.</div>
 <div style="border-top:1px solid #E3DAC6;padding-top:18px;font-family:${SANS};font-size:13px;line-height:1.6;color:${MUTED};">${footer.why}<br>${footerLinks}</div>
 </td></tr></table>
@@ -155,8 +154,8 @@ ${blocks.map(blockHtml).join('\n')}
     '',
     blocks.map(blockText).join('\n\n'),
     '',
-    'Kelly Sherman',
-    'Co-founder, Little Sound',
+    'Kelly',
+    'Co-founder',
     'Less searching. More living.',
     '',
     '--',
