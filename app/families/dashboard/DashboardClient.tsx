@@ -203,7 +203,7 @@ export default function DashboardClient({
       <div className="max-w-[1080px] mx-auto">
 
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 mb-8">
+        <div className="flex flex-wrap items-start justify-between gap-3 mb-8">
           <div>
             <div className="inline-flex items-center gap-2 bg-teal-800/[0.08] border border-teal-800/15 rounded-full px-4 py-1.5 mb-4">
               <span className="text-xs font-bold uppercase tracking-widest text-teal-800 whitespace-nowrap">Family Dashboard</span>
@@ -225,6 +225,14 @@ export default function DashboardClient({
                 <path d="m20 20-3.5-3.5" />
               </svg>
               <span className="hidden sm:inline">Browse activities</span>
+            </a>
+            <a
+              href="/families/account"
+              aria-label="Your family: edit kids and account details"
+              className="inline-flex items-center justify-center gap-1.5 h-10 min-w-10 rounded-full border-[1.5px] border-cream-700 bg-white text-teal-800 text-[13px] font-semibold px-3 sm:px-4 hover:border-teal-700 transition-colors"
+            >
+              <LineIcon name="people" size={18} color="#A8865A" className="shrink-0" />
+              <span>Your family</span>
             </a>
             <button
               onClick={handleSignOut}
