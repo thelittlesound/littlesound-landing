@@ -1,0 +1,72 @@
+import { NextRequest, NextResponse } from 'next/server';
+import type { EmailOtpType } from '@supabase/supabase-js';
+import { createSupabaseServerClient } from '@/lib/supabase-server';
+import { safeNext } from '@/lib/safe-next';
+import { sendWelcomeIfFamily } from '@/lib/family-emails-server';
+
+export const dynamic = 'force-dynamic';
+
+// Where every account email link lands (2026-12-24): confirm signup and
+// reset password. The Supabase email templates (supabase/email-templates/)
+// link here with the one-time token, so families never see a Supabase
+// address: we check the token, sign them in, send the welcome email the
+// moment a family confirms, and open the right page on thelittlesound.com.
+//
+// Let past the site password in middleware.ts: the gate keeps only the path,
+// so it would drop the token. The page we send them to still asks for the
+// password on a device that hasn't entered it.
+
+const TYPES: EmailOtpType[] = ['signup', 'email', 'recovery', 'invite', 'magiclink', 'email_change'];
+
+/** `next` from the template: {{ .RedirectTo }} (a full URL on our site) or a path. */
+function destination(raw: string | null, request: NextRequest, fallback: string): string {
+  if (!raw) return fallback;
+  let path: string | null = raw;
+  if (/^https?:\/\//i.test(raw)) {
+    try {
+      const u = new URL(raw);
+      const ours = u.host === request.nextUrl.host || u.hostname === 'thelittlesound.com' || u.hostname.endsWith('.thelittlesound.com');
+      path = ours ? `${u.pathname}${u.search}` : null;
+    } catch {
+      path = null;
+    }
+  }
+  const safe = safeNext(path, fallback);
+  // Supabase falls back to the Site URL (the homepage) when it has no
+  // redirect for this email: send them to the page that fits instead.
+  return safe === '/' ? fallback : safe;
+}
+
+export async function GET(request: NextRequest) {
+  const params = request.nextUrl.searchParams;
+  const tokenHash = params.get('token_hash');
+  const type = params.get('type') as EmailOtpType | null;
+  const isRecovery = type === 'recovery';
+  const fallback = isRecovery ? '/families/reset-password' : '/families/dashboard';
+  const dest = destination(params.get('next'), request, fallback);
+  const go = (path: string) => NextResponse.redirect(new URL(path, request.url));
+
+  const supabase = await createSupabaseServerClient();
+
+  if (tokenHash && type && TYPES.includes(type)) {
+    const { data, error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+    if (!error) {
+      if ((type === 'signup' || type === 'email') && data.user) {
+        await sendWelcomeIfFamily(data.user.id); // never throws; logged so it goes once
+      }
+      return go(dest);
+    }
+    console.error('[auth/confirm] verifyOtp failed:', error.message);
+  }
+
+  // Used or expired link. A second click on a confirm link lands here too:
+  // if they're signed in already, just take them where they were going.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (user && !isRecovery) return go(dest);
+
+  const provider = dest.startsWith('/providers');
+  if (isRecovery) return go(provider ? '/providers/forgot-password?link=expired' : '/families/forgot-password?link=expired');
+  return go(provider ? '/providers/login?link=expired' : '/families/login?link=expired');
+}

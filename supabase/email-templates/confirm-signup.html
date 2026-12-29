@@ -7,7 +7,14 @@
   Subject line to set on the same screen:
     Confirm your Little Sound account
 
-  Supabase template variables used: {{ .ConfirmationURL }}
+  Supabase template variables used: {{ .SiteURL }}, {{ .TokenHash }}, {{ .RedirectTo }}
+
+  Updated 2026-12-24: the button links to /auth/confirm on our own site
+  (not Supabase's address). That page signs the family in, sends the
+  welcome email and opens their family page (providers: where they started).
+  Needs: Authentication → URL Configuration → Site URL =
+  https://www.thelittlesound.com. Paste this AFTER the code with
+  app/auth/confirm is live, or the link will 404.
 -->
 <div style="font-family:'DM Sans',Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;padding:40px 24px;background:#F5EFE0;">
   <p style="font-family:Georgia,serif;font-weight:400;color:#0D5C6E;font-size:26px;margin:0 0 4px;letter-spacing:-0.01em;">Little Sound</p>
@@ -18,7 +25,7 @@
     Thanks for creating a family account with Little Sound. Confirm your email to finish setting up your account and start exploring Seattle activities.
   </p>
 
-  <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#0D5C6E;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:14px 32px;border-radius:999px;">
+  <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ .RedirectTo }}" style="display:inline-block;background:#0D5C6E;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:14px 32px;border-radius:999px;">
     Confirm your email
   </a>
 

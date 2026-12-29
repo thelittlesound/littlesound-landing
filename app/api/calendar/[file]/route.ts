@@ -17,6 +17,14 @@ export async function GET(_request: NextRequest, { params }: { params: { file: s
   const { data } = await supabaseAdmin.from('family_calendar_feeds').select('user_id').eq('token', token).maybeSingle();
   if (!data?.user_id) return new NextResponse('Not found', { status: 404 });
 
+  // A calendar app fetched it, so the feed is connected (the day-7 email that
+  // suggests syncing is skipped). Fails quietly before supabase/family-emails.sql.
+  const { error: seenErr } = await supabaseAdmin
+    .from('family_calendar_feeds')
+    .update({ last_fetched_at: new Date().toISOString() })
+    .eq('token', token);
+  if (seenErr) console.error('family_calendar_feeds last_fetched_at:', seenErr.message);
+
   const ics = await buildFamilyFeed(data.user_id as string);
   return new NextResponse(ics, {
     status: 200,

@@ -4,39 +4,58 @@
 
 const BREVO_API_KEY = process.env.BREVO_API_KEY;
 export const TEAM_EMAIL = 'hello@thelittlesound.com';
+// Every email is signed by Kelly (decided 2026-12-20), so it comes from her name.
+export const SENDER_NAME = 'Kelly at Little Sound';
 
-export async function sendEmail(opts: {
+export interface EmailOptions {
   to: string;
   toName?: string;
   subject: string;
   html: string;
+  /** Plain-text version, for mail apps that show text only (and spam filters that like both). */
+  text?: string;
   replyTo?: string;
-}): Promise<boolean> {
+  /** Brevo tags: Brevo's statistics and webhook events are split by these. */
+  tags?: string[];
+  /** Extra headers, e.g. List-Unsubscribe. */
+  headers?: Record<string, string>;
+}
+
+/** Sends and returns Brevo's message id (null if it wasn't sent). Never throws. */
+export async function sendEmailWithId(opts: EmailOptions): Promise<string | null> {
   if (!BREVO_API_KEY) {
     console.log(`[notify] BREVO_API_KEY not set — skipped email "${opts.subject}" to ${opts.to}`);
-    return false;
+    return null;
   }
   try {
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
       headers: { 'api-key': BREVO_API_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        sender: { name: 'Little Sound', email: TEAM_EMAIL },
+        sender: { name: SENDER_NAME, email: TEAM_EMAIL },
         to: [{ email: opts.to, name: opts.toName ?? '' }],
         replyTo: { email: opts.replyTo ?? TEAM_EMAIL },
         subject: opts.subject,
         htmlContent: opts.html,
+        ...(opts.text ? { textContent: opts.text } : {}),
+        ...(opts.tags && opts.tags.length ? { tags: opts.tags } : {}),
+        ...(opts.headers ? { headers: opts.headers } : {}),
       }),
     });
     if (!res.ok) {
       console.error('[notify] Brevo error', res.status, await res.text());
-      return false;
+      return null;
     }
-    return true;
+    const body = await res.json().catch(() => ({}));
+    return typeof body.messageId === 'string' ? body.messageId : 'sent';
   } catch (e) {
     console.error('[notify] Brevo request failed', e);
-    return false;
+    return null;
   }
+}
+
+export async function sendEmail(opts: EmailOptions): Promise<boolean> {
+  return (await sendEmailWithId(opts)) !== null;
 }
 
 /** Escape user-supplied text before putting it in an email. */

@@ -11,6 +11,8 @@ function ProviderLoginForm() {
   const searchParams = useSearchParams();
   // Only same-site paths — never bounce a freshly signed-in user off-site.
   const next = safeNext(searchParams.get('next'), '/providers/dashboard');
+  // /auth/confirm sends people here when an email link was already used or has expired.
+  const linkExpired = searchParams.get('link') === 'expired';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -53,6 +55,11 @@ function ProviderLoginForm() {
       </div>
 
       <div className="bg-white rounded-[24px] shadow-[0_4px_32px_rgba(10,74,90,0.09)] w-full max-w-[420px] p-8 md:p-10">
+        {linkExpired && (
+          <p className="text-[13px] text-text-mid bg-cream-500 border border-cream-700 rounded-[10px] px-4 py-3 mb-5">
+            That email link has already been used or has expired. If you&apos;ve confirmed your email, just sign in below.
+          </p>
+        )}
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
           <div className="flex flex-col gap-1.5">
             <label className="text-[13px] font-medium text-teal-800">Email</label>

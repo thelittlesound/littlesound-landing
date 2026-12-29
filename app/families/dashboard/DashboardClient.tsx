@@ -52,6 +52,8 @@ export interface CalendarData {
   hour: number;
   feedUrl: string;
   emailAlerts: boolean;
+  /** Tips from Kelly (welcome series, seasonal notes). */
+  emailNews: boolean;
   today: string;
   /** Upcoming sessions per saved activity id. */
   sessions: Record<string, CalendarSession[]>;
@@ -590,7 +592,7 @@ export default function DashboardClient({
               </button>
               {showSync && (
                 <div className="mt-3">
-                  <CalendarPanel feedUrl={calendar.feedUrl} emailAlerts={calendar.emailAlerts} />
+                  <CalendarPanel feedUrl={calendar.feedUrl} emailAlerts={calendar.emailAlerts} emailNews={calendar.emailNews} />
                 </div>
               )}
             </div>

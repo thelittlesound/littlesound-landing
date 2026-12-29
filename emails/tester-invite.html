@@ -1,0 +1,58 @@
+<!--
+  Little Sound — tester invite (approved mockup 2026-12-21, Design canvas
+  "Little Sound family emails"). Sent by Kelly as a Brevo CAMPAIGN to the
+  tester list, so opens, clicks and bounces are tracked like any live email.
+
+  In Brevo: Campaigns → Create an email campaign →
+    Subject:   Would you try Little Sound for us?
+    Preview:   You're one of a few Seattle families we're asking first.
+    From:      Kelly at Little Sound <hello@thelittlesound.com>
+    Reply-to:  hello@thelittlesound.com
+    To:        the tester list (its id goes in Vercel as BREVO_TESTER_LIST_ID)
+    Design:    "Paste your code" → paste everything below this comment.
+
+  Before sending, replace [SITE PASSWORD] and [CODE] with the real values. {{ contact.FIRSTNAME }} and {{ unsubscribe }}
+  are Brevo's own tags: leave them as they are. Send a test to yourself first.
+-->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Would you try Little Sound for us?</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&amp;family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+</head>
+<body style="margin:0;padding:0;background:#F5EFE0;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">You're one of a few Seattle families we're asking first.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F5EFE0;"><tr><td align="center" style="padding:32px 16px 40px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;"><tr><td style="padding:0 8px;">
+
+<div style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-size:27px;font-weight:400;color:#0D5C6E;margin:0 0 22px;">Little Sound</div>
+<h1 style="margin:0 0 22px;font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-weight:300;font-size:36px;line-height:1.12;color:#1C3A4A;">Hi {{ contact.FIRSTNAME | default : "there" }}, we'd love your help.</h1>
+
+<p style="margin:0 0 20px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#1C3A4A;">Evan and I have been building Little Sound: one place to find, save and plan kids' camps, classes and sports across Seattle and nearby.</p>
+<p style="margin:0 0 24px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#1C3A4A;">Before we share it widely, we're asking a few families we know and trust to use it and tell us honestly what works and what doesn't.</p>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFFFF;border-radius:16px;margin:0 0 24px;"><tr><td style="padding:22px;font-family:'DM Sans',Helvetica,Arial,sans-serif;">
+  <div style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#4F6672;margin:0 0 14px;">What you'll need</div>
+  <div style="font-size:14px;color:#3A5A6A;">Site password</div>
+  <div style="font-size:20px;font-weight:600;letter-spacing:0.04em;color:#0D5C6E;margin:2px 0 16px;">[SITE PASSWORD]</div>
+  <div style="font-size:14px;color:#3A5A6A;">Your tester code</div>
+  <div style="font-size:20px;font-weight:600;letter-spacing:0.04em;color:#0D5C6E;margin:2px 0 12px;">[CODE]</div>
+  <div style="font-size:14px;line-height:1.5;color:#3A5A6A;">The site is still private, so you'll need the password first. Once you're signed in, enter your code on your family page under "Have a code?"</div>
+</td></tr></table>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 28px;"><tr><td align="center">
+  <a href="https://www.thelittlesound.com/families/signup" style="display:block;background:#0D5C6E;color:#FFFFFF;text-decoration:none;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:16px;font-weight:600;line-height:54px;height:54px;border-radius:999px;text-align:center;max-width:420px;">Create your free account</a>
+</td></tr></table>
+
+<p style="margin:0 0 6px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:16px;font-weight:600;color:#1C3A4A;">What happens next</p>
+<p style="margin:0 0 20px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#1C3A4A;">In a few days I'll check that everything works. Around day 10 I'll send five short questions. That's it, and you can always just hit reply.</p>
+<p style="margin:0 0 20px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#1C3A4A;">Thank you. It means a lot to us.</p>
+
+<div style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-size:27px;font-weight:400;color:#0D5C6E;margin:8px 0 2px;">Kelly</div>
+<div style="font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:15px;font-weight:600;color:#1C3A4A;">Kelly Sherman</div>
+<div style="font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:14px;color:#4F6672;">Co-founder, Little Sound</div>
+<div style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-style:italic;font-size:18px;color:#1A7A8A;margin:12px 0 28px;">Less searching. More living.</div>
+
+<div style="border-top:1px solid #E3DAC6;padding-top:18px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#4F6672;">You're getting this because Kelly invited you to test Little Sound.<br><a href="{{ unsubscribe }}" style="color:#4F6672;">Unsubscribe</a> &middot; <a href="https://www.thelittlesound.com" style="color:#4F6672;">thelittlesound.com</a></div>
+
+</td></tr></table>
+</td></tr></table>
+</body></html>

@@ -93,7 +93,7 @@ async function loadCalendar(userId: string, savedIds: string[]): Promise<Calenda
   const [dates, picks, alertsRow, kids, reminderRows] = await Promise.all([
     getDatesByActivity(savedIds),
     getPicks(userId),
-    supabaseAdmin.from('profiles').select('email_alerts').eq('id', userId).maybeSingle(),
+    supabaseAdmin.from('profiles').select('email_alerts, email_news').eq('id', userId).maybeSingle(),
     getKids(userId, true), // gives older profiles' kids stable ids, so items can be assigned to them
     supabaseAdmin.from('signup_reminders').select('activity_id, open_date').eq('user_id', userId), // empty if the table isn't there yet
   ]);
@@ -112,6 +112,7 @@ async function loadCalendar(userId: string, savedIds: string[]): Promise<Calenda
     hour,
     feedUrl: feedUrl(token),
     emailAlerts: alertsRow.data?.email_alerts !== false,
+    emailNews: (alertsRow.data as { email_news?: boolean } | null)?.email_news !== false,
     today,
     sessions,
     registrations,

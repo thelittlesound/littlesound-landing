@@ -42,7 +42,11 @@ const GATE_COOKIE = 'ls_site_access';
 // one-click link in alert emails must work from any device.
 // /api/stripe/webhook: Stripe can't type the password; the route checks
 // Stripe's signature instead.
-const GATE_EXEMPT_PATHS = ['/unlock', '/api/site-gate', '/api/cron', '/api/calendar', '/api/families/alerts/unsubscribe', '/api/stripe/webhook'];
+// /auth/confirm: account email links (confirm, reset password) carry a one-time
+// token in the query, which the gate would drop; the page it opens is gated.
+// /api/families/news/unsubscribe: signed link, like the alerts one.
+// /api/brevo/webhook: Brevo can't type the password; the route checks a key.
+const GATE_EXEMPT_PATHS = ['/unlock', '/api/site-gate', '/api/cron', '/api/calendar', '/api/families/alerts/unsubscribe', '/api/families/news/unsubscribe', '/api/stripe/webhook', '/api/brevo/webhook', '/auth/confirm'];
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;

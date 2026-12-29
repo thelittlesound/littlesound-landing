@@ -22,6 +22,22 @@ Family activity planning platform ("The Family OS") for Seattle. Helps parents d
 
 ## Completed Work
 
+### Family welcome series + tester emails (built 2026-12-24; pending SQL, Vercel settings, push, Supabase templates)
+
+Plan doc: "Little Sound family signup experience plan" (Claude Doc, 2026-12-20). Mockups approved on the Design canvas "Little Sound family emails". Decisions: Kelly signs every email; no postal address for now (needed before any news/seasonal email); tester emails automated from signup and tracked like live email; no Plus wording; every link on thelittlesound.com.
+
+- **Confirm page on our site:** `app/auth/confirm/route.ts`. The Supabase confirm-signup and reset-password templates now link to `/auth/confirm?token_hash=…&type=…&next={{ .RedirectTo }}`. It verifies the token, signs them in, sends the welcome (families only) and opens the family page (providers: where they started; reset: the reset page). Used/expired link → login page with a notice (`?link=expired`). Gate-exempt in `middleware.ts` (the gate drops the query). Family signup now sets `emailRedirectTo` to `/families/dashboard`.
+- **Emails:** `lib/family-emails.ts` (template + copy for welcome, day2-none, day2-saved, day7, day14, tester-checkin, tester-feedback; HTML + plain text + Brevo tag). `lib/onboarding.ts` decides who is due (3-day windows from confirmation, one email a day max, nothing after the welcome until the welcome is logged, tips respect `email_news`, day2-saved only if alerts are on, day7 skipped if a calendar app has fetched their feed). `lib/family-emails-server.ts` sends + logs (`email_log`, claim-then-send so nothing goes twice) and reads the tester list from Brevo (`BREVO_TESTER_LIST_ID`).
+- **Daily job:** `/api/cron/onboarding` at 17:35 UTC (9:35am Seattle). `?dry=1` shows what would go without sending.
+- **Tracking:** every send carries a Brevo tag (Brevo statistics per email). `/api/brevo/webhook?key=BREVO_WEBHOOK_SECRET` writes delivered/opened/clicked/bounced/spam/unsubscribed into `email_log` per family (`lib/brevo-events.ts`).
+- **Tips setting:** `profiles.email_news` (separate from alerts): switch under the alerts switch on the family page, `/api/families/news`, signed one-click `/api/families/news/unsubscribe` (+ List-Unsubscribe header).
+- **Calendar connected:** `family_calendar_feeds.last_fetched_at`, set when a calendar app fetches the feed.
+- **Sender:** all Brevo transactional email now comes from "Kelly at Little Sound" (`lib/notify.ts` SENDER_NAME), alerts included.
+- **Tester invite:** `emails/tester-invite.html`, pasted into a Brevo campaign to the tester list (instructions at the top of the file).
+- **Fix:** the new-provider notice escapes what providers typed.
+- **SQL:** `supabase/family-emails.sql`.
+- Checks: type-check of the new server code, 25 logic checks (schedule, each email's links/wording, webhook parsing), emails rendered at phone width.
+
 ### Discover redesign + natural search (2026-11-17; live 29460de, checked live by Claude; follow-ups in 2a1c7df)
 
 Mockup approved by Evan: https://claude.ai/artifact/6X92QMqHuL21RV2p1f3MPB ("I like this", category names must read in full, then "build"). Replaces the tall hero, the three pill walls and the sticky filter panel.

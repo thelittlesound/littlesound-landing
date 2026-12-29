@@ -48,6 +48,12 @@ export async function POST(request: NextRequest) {
       password,
       options: {
         data: { first_name: firstName, last_name: lastName },
+        // The confirm link opens /auth/confirm on our site, which signs them
+        // in, sends the welcome email and lands them on their family page.
+        // Supabase only honors this if it matches Authentication → URL
+        // Configuration → Redirect URLs; otherwise it falls back to the Site
+        // URL, and /auth/confirm still sends them to the family page.
+        emailRedirectTo: `${request.nextUrl.origin}/families/dashboard`,
       },
     });
 

@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { createSupabaseServerClient } from '@/lib/supabase-server';
 import { safeNext } from '@/lib/safe-next';
 import { isCategory } from '@/lib/categories';
+import { esc } from '@/lib/notify';
 
 const BREVO_API_KEY = process.env.BREVO_API_KEY;
 const BREVO_API_URL = 'https://api.brevo.com/v3';
@@ -129,17 +130,19 @@ export async function POST(request: NextRequest) {
       });
 
       // ── 4. Notify hello@ ────────────────────────────────────────────────────
+      // Everything they typed is escaped (2026-12-24): before, a name with
+      // HTML in it would have shown up as HTML in our inbox.
       const htmlContent = `
 <div style="font-family:'DM Sans',Helvetica,sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;">
   <h2 style="font-family:Georgia,serif;font-weight:400;color:#0D5C6E;margin:0 0 4px;">New provider account</h2>
   <p style="color:#3A5A6A;font-size:14px;margin:0 0 24px;">Someone just created a provider account on <a href="https://thelittlesound.com/providers/signup" style="color:#1A7A8A;">thelittlesound.com</a></p>
   <table style="width:100%;border-collapse:collapse;background:#F5EFE0;border-radius:12px;overflow:hidden;">
-    <tr><td style="padding:8px 12px;font-weight:600;color:#0D5C6E;white-space:nowrap;vertical-align:top;font-size:13px;">Name</td><td style="padding:8px 12px;color:#1C3A4A;font-size:14px;">${firstName} ${lastName}</td></tr>
-    <tr><td style="padding:8px 12px;font-weight:600;color:#0D5C6E;white-space:nowrap;vertical-align:top;font-size:13px;">Email</td><td style="padding:8px 12px;color:#1C3A4A;font-size:14px;">${email}</td></tr>
-    <tr><td style="padding:8px 12px;font-weight:600;color:#0D5C6E;white-space:nowrap;vertical-align:top;font-size:13px;">Business</td><td style="padding:8px 12px;color:#1C3A4A;font-size:14px;">${businessName}</td></tr>
-    <tr><td style="padding:8px 12px;font-weight:600;color:#0D5C6E;white-space:nowrap;vertical-align:top;font-size:13px;">Category</td><td style="padding:8px 12px;color:#1C3A4A;font-size:14px;">${category || '—'}</td></tr>
-    <tr><td style="padding:8px 12px;font-weight:600;color:#0D5C6E;white-space:nowrap;vertical-align:top;font-size:13px;">Website</td><td style="padding:8px 12px;color:#1C3A4A;font-size:14px;">${website || '—'}</td></tr>
-    <tr><td style="padding:8px 12px;font-weight:600;color:#0D5C6E;white-space:nowrap;vertical-align:top;font-size:13px;">Phone</td><td style="padding:8px 12px;color:#1C3A4A;font-size:14px;">${phone || '—'}</td></tr>
+    <tr><td style="padding:8px 12px;font-weight:600;color:#0D5C6E;white-space:nowrap;vertical-align:top;font-size:13px;">Name</td><td style="padding:8px 12px;color:#1C3A4A;font-size:14px;">${esc(firstName)} ${esc(lastName)}</td></tr>
+    <tr><td style="padding:8px 12px;font-weight:600;color:#0D5C6E;white-space:nowrap;vertical-align:top;font-size:13px;">Email</td><td style="padding:8px 12px;color:#1C3A4A;font-size:14px;">${esc(email)}</td></tr>
+    <tr><td style="padding:8px 12px;font-weight:600;color:#0D5C6E;white-space:nowrap;vertical-align:top;font-size:13px;">Business</td><td style="padding:8px 12px;color:#1C3A4A;font-size:14px;">${esc(businessName)}</td></tr>
+    <tr><td style="padding:8px 12px;font-weight:600;color:#0D5C6E;white-space:nowrap;vertical-align:top;font-size:13px;">Category</td><td style="padding:8px 12px;color:#1C3A4A;font-size:14px;">${esc(category) || '—'}</td></tr>
+    <tr><td style="padding:8px 12px;font-weight:600;color:#0D5C6E;white-space:nowrap;vertical-align:top;font-size:13px;">Website</td><td style="padding:8px 12px;color:#1C3A4A;font-size:14px;">${esc(website) || '—'}</td></tr>
+    <tr><td style="padding:8px 12px;font-weight:600;color:#0D5C6E;white-space:nowrap;vertical-align:top;font-size:13px;">Phone</td><td style="padding:8px 12px;color:#1C3A4A;font-size:14px;">${esc(phone) || '—'}</td></tr>
   </table>
   <p style="font-size:13px;color:#7A9AAA;margin-top:24px;">They'll be prompted to create their first listing next.</p>
 </div>`;
@@ -154,7 +157,7 @@ export async function POST(request: NextRequest) {
           sender: { name: 'Little Sound Providers', email: NOTIFY_EMAIL },
           to: [{ email: NOTIFY_EMAIL, name: 'Little Sound Team' }],
           replyTo: { email, name: `${firstName} ${lastName}` },
-          subject: `New provider signup: ${businessName}`,
+          subject: `New provider signup: ${businessName.replace(/[\r\n]+/g, ' ')}`,
           htmlContent,
         }),
       });

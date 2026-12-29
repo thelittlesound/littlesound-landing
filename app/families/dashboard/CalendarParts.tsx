@@ -23,9 +23,10 @@ export interface CalendarPick {
 
 // ── "Your calendar" panel: subscribe links + email alerts switch ─────────────
 
-export function CalendarPanel({ feedUrl, emailAlerts }: { feedUrl: string; emailAlerts: boolean }) {
+export function CalendarPanel({ feedUrl, emailAlerts, emailNews }: { feedUrl: string; emailAlerts: boolean; emailNews: boolean }) {
   const [url, setUrl] = useState(feedUrl);
   const [alerts, setAlerts] = useState(emailAlerts);
+  const [news, setNews] = useState(emailNews);
   const [copied, setCopied] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -72,6 +73,20 @@ export function CalendarPanel({ feedUrl, emailAlerts }: { feedUrl: string; email
     }).catch(() => null);
     if (!res || !res.ok) {
       setAlerts(!next);
+      setMsg('Couldn’t save that. Please try again.');
+    }
+  }
+
+  async function toggleNews(next: boolean) {
+    setNews(next);
+    setMsg('');
+    const res = await fetch('/api/families/news', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: next }),
+    }).catch(() => null);
+    if (!res || !res.ok) {
+      setNews(!next);
       setMsg('Couldn’t save that. Please try again.');
     }
   }
@@ -124,6 +139,17 @@ export function CalendarPanel({ feedUrl, emailAlerts }: { feedUrl: string; email
         <span className="text-[14px] text-text-dark">
           Email me when registration is about to open for anything I&apos;ve saved, and if a session I added changes.
           <span className="block text-[12px] text-text-muted mt-0.5">&ldquo;Remind me&rdquo; on the Signup radar adds an email the day before and the morning it opens.</span>
+        </span>
+      </label>
+      <label className="flex items-start gap-3 cursor-pointer select-none mt-3">
+        <input
+          type="checkbox"
+          checked={news}
+          onChange={(e) => toggleNews(e.target.checked)}
+          className="mt-1 h-4 w-4 accent-teal-800"
+        />
+        <span className="text-[14px] text-text-dark">
+          Send me tips for getting started and the occasional seasonal note from Kelly.
         </span>
       </label>
       {msg && <p className="text-[13px] text-gold-deep mt-3">{msg}</p>}
