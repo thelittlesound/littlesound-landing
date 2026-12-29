@@ -228,11 +228,11 @@ export default function DashboardClient({
             </a>
             <a
               href="/families/account"
-              aria-label="Your family: edit kids and account details"
+              aria-label="Family details: edit kids and account details"
               className="inline-flex items-center justify-center gap-1.5 h-10 min-w-10 rounded-full border-[1.5px] border-cream-700 bg-white text-teal-800 text-[13px] font-semibold px-3 sm:px-4 hover:border-teal-700 transition-colors"
             >
               <LineIcon name="people" size={18} color="#A8865A" className="shrink-0" />
-              <span>Your family</span>
+              <span>Family details</span>
             </a>
             <button
               onClick={handleSignOut}
