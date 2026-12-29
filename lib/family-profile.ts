@@ -67,3 +67,36 @@ export function cleanProfile(raw: unknown): CleanProfile | { error: string } {
   const preferences = INTERESTS.filter((x) => kids.some((k) => k.interests?.includes(x)));
   return { first_name: firstName || null, neighborhood, kids, preferences };
 }
+
+/** The parent's own details. Only the fields that were sent are returned (and saved). */
+export function cleanDetails(raw: unknown): { first_name?: string; last_name?: string | null; neighborhood?: string | null } | { error: string } {
+  const b = (raw ?? {}) as Record<string, unknown>;
+  const out: { first_name?: string; last_name?: string | null; neighborhood?: string | null } = {};
+  if ('first_name' in b) {
+    const v = typeof b.first_name === 'string' ? b.first_name.trim().slice(0, 40) : '';
+    if (!v) return { error: 'Please add your first name.' };
+    out.first_name = v;
+  }
+  if ('last_name' in b) out.last_name = (typeof b.last_name === 'string' && b.last_name.trim().slice(0, 60)) || null;
+  if ('neighborhood' in b) {
+    if (b.neighborhood && !NEIGHBORHOODS.includes(b.neighborhood as string)) return { error: 'Please pick a neighborhood from the list.' };
+    out.neighborhood = (b.neighborhood as string) || null;
+  }
+  if (!Object.keys(out).length) return { error: 'Nothing to save.' };
+  return out;
+}
+
+/** One child added to, or changed in, the family's list. Everyone else stays as they are. */
+export function withKid(stored: unknown[], kid: unknown): { kids: StoredKid[]; preferences: string[] } | { error: string } {
+  const one = cleanProfile({ kids: [kid] });
+  if ('error' in one) return { error: one.error.replace(/^Kid 1: age/, 'Age') };
+  const k = one.kids[0];
+  if (!k || (!k.name && k.age == null)) return { error: 'Add a first name or an age.' };
+  const list = stored.slice();
+  const i = list.findIndex((x) => (x as { id?: string } | null)?.id === k.id);
+  if (i >= 0) list[i] = k;
+  else list.push(k);
+  const all = cleanProfile({ kids: list });
+  if ('error' in all) return all;
+  return { kids: all.kids, preferences: all.preferences };
+}

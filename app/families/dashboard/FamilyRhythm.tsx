@@ -226,7 +226,7 @@ export default function FamilyRhythm({
         </div>
       ) : (
         <div className="bg-white rounded-[20px] p-5 mb-6 text-[14px] text-text-mid shadow-[0_4px_24px_rgba(10,74,90,0.06)]">
-          Add your kids&apos; first names in <a href="#family-profile" className="font-semibold text-teal-700 underline">your profile</a> to see each child&apos;s week, color-coded.
+          Add your kids&apos; first names in <a href="/families/account" className="font-semibold text-teal-700 underline">your profile</a> to see each child&apos;s week, color-coded.
         </div>
       )}
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { createSupabaseServerClient } from '@/lib/supabase-server';
+import { supabaseAdmin } from '@/lib/supabase';
 import { safeNext } from '@/lib/safe-next';
 import { sendWelcomeIfFamily } from '@/lib/family-emails-server';
 import { grantSiteAccess } from '@/lib/site-gate';
@@ -56,6 +57,17 @@ export async function GET(request: NextRequest) {
     if (!error) {
       if ((type === 'signup' || type === 'email') && data.user) {
         await sendWelcomeIfFamily(data.user.id); // never throws; logged so it goes once
+      }
+      if (type === 'email_change') {
+        // Supabase may ask for a click from both the old and the new address.
+        // The change is finished once the account shows no pending email.
+        const u = data.user;
+        const finished = !!u?.email && !u.new_email;
+        if (finished) {
+          const { error: syncErr } = await supabaseAdmin.from('profiles').update({ email: u!.email }).eq('id', u!.id);
+          if (syncErr) console.error('[auth/confirm] profile email sync:', syncErr.message);
+        }
+        return grantSiteAccess(go(`/families/account?email=${finished ? 'done' : 'half'}`));
       }
       return grantSiteAccess(go(dest));
     }

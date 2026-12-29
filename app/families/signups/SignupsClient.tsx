@@ -112,7 +112,7 @@ export default function SignupsClient({
               ? 'We email you in the week before a signup opens and the morning it opens. Remind me adds one the day before.'
               : 'Email alerts are off, so only the signups you tap Remind me on get an email.'}
           </p>
-          <a href="/families/dashboard#family-profile" className="text-[13px] font-semibold text-teal-700 hover:text-teal-800 min-h-[44px] inline-flex items-center">
+          <a href="/families/account" className="text-[13px] font-semibold text-teal-700 hover:text-teal-800 min-h-[44px] inline-flex items-center">
             Change
           </a>
         </div>

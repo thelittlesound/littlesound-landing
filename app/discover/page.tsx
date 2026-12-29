@@ -732,7 +732,7 @@ export default function Discover() {
                         Just {forKid.name}&rsquo;s interests
                       </button>
                     ) : (
-                      <a href="/families/dashboard#family-profile" className="font-semibold text-white underline underline-offset-2">
+                      <a href="/families/account" className="font-semibold text-white underline underline-offset-2">
                         Add {forKid.name}&rsquo;s interests for better matches
                       </a>
                     )}

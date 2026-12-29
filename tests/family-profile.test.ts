@@ -1,4 +1,4 @@
-import { cleanProfile, INTERESTS, MAX_KIDS } from '@/lib/family-profile';
+import { cleanDetails, cleanProfile, INTERESTS, MAX_KIDS, withKid } from '@/lib/family-profile';
 
 let pass = 0, fail = 0;
 const ok = (c: boolean, m: string) => { if (c) pass++; else { fail++; console.log('FAIL:', m); } };
@@ -38,6 +38,19 @@ ok(good(cleanProfile({ kids: [{ id: 'k_abcd1234', name: 'x'.repeat(60) }] }))?.k
 ok(INTERESTS.length === 14 && INTERESTS.includes('Early Childhood'), 'interests = Discover\'s 14, Early Childhood included');
 const r4 = good(cleanProfile({ kids: [{ id: 'k_abcd1234', name: 'Old', interests: ['Music & Dance', 'Sports & Athletics', 'Dance'] }] }));
 ok(JSON.stringify(r4?.kids[0].interests) === JSON.stringify(['Sports', 'Music', 'Dance']), 'old labels saved before 11-20 come back in today\'s names (no Martial Arts added)');
+
+// ── /families/account (2026-12-29) ──
+const list = [{ id: 'k_abcd1234', name: 'Maya', age: 9, interests: ['Swimming'] }, { id: 'k_efgh5678', name: 'Leo', age: 4 }];
+const w1 = withKid(list, { id: 'k_efgh5678', name: 'Leo', age: '5', interests: ['Music'] });
+ok(!('error' in w1) && w1.kids.length === 2 && w1.kids[1].age === 5 && w1.kids[0].name === 'Maya', 'saving one child changes only that child');
+ok(!('error' in w1) && JSON.stringify(w1.preferences) === JSON.stringify(['Swimming', 'Music']), 'family interests follow');
+const w2 = withKid(list, { id: 'k_ijkl9012', age: 2 });
+ok(!('error' in w2) && w2.kids.length === 3 && w2.kids[2].id === 'k_ijkl9012', 'a new child goes last');
+ok('error' in withKid(list, { id: 'k_ijkl9012', interests: ['Music'] }), 'a child needs a name or an age');
+ok('error' in withKid(list, { id: 'k_ijkl9012', name: 'A', age: 30 }) && 'error' in withKid(list, null), 'bad age or missing child rejected');
+ok('error' in withKid(Array.from({ length: MAX_KIDS }, (_, i) => ({ id: `k_kid0000${i}`, name: 'x' })), { id: 'k_ijkl9012', name: 'B' }), 'list full');
+ok(JSON.stringify(cleanDetails({ neighborhood: 'Ballard' })) === JSON.stringify({ neighborhood: 'Ballard' }), 'only the fields sent are saved');
+ok('error' in cleanDetails({ first_name: ' ' }) && 'error' in cleanDetails({ neighborhood: 'Atlantis' }) && 'error' in cleanDetails({}), 'blank name, unknown place, nothing: rejected');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
