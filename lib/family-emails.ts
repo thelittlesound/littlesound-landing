@@ -23,7 +23,7 @@ export interface FamilyEmailInput {
   siteUrl: string;
   /** For day2-saved: how many activities they've saved. */
   savedCount?: number;
-  /** Signed one-click link that turns tips off. Null for the welcome (an account email). */
+  /** Signed one-click link that turns tips off (every email has it). */
   newsUnsubscribeUrl: string | null;
 }
 
@@ -51,11 +51,10 @@ type Block =
   | { list: string[] }
   | { button: { label: string; href: string }; after?: { lead: string; label: string; href: string } };
 
-const ICONS: Record<'search' | 'save' | 'calendar', string> = {
-  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
-  save: '<path d="M6 3h12v18l-6-4-6 4z"/>',
-  calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-};
+// Numbered tan circles beside each step. Text, not pictures: Gmail and
+// others hide inline SVG, which left an empty gap (seen 2026-12-29).
+const stepNumber = (n: number) =>
+  `<div style="width:28px;height:28px;border-radius:50%;border:1.5px solid #C4A882;color:#7A5C30;font-family:${SANS};font-size:14px;font-weight:600;line-height:26px;text-align:center;">${n}</div>`;
 
 function blockHtml(b: Block): string {
   if ('p' in b) {
@@ -69,7 +68,7 @@ function blockHtml(b: Block): string {
   if ('steps' in b) {
     const rows = b.steps
       .map(
-        (s, i) => `<tr><td valign="top" width="40" style="padding:${i ? '18px' : '0'} 0 0 0;"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C4A882" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[s.icon]}</svg></td><td valign="top" style="padding:${i ? '18px' : '0'} 0 0 0;font-family:${SANS};"><div style="font-size:16px;font-weight:600;color:${INK};margin:0 0 4px;">${s.title}</div><div style="font-size:15px;line-height:1.5;color:${BODY};">${s.text}</div></td></tr>`
+        (s, i) => `<tr><td valign="top" width="40" style="padding:${i ? '18px' : '0'} 0 0 0;">${stepNumber(i + 1)}</td><td valign="top" style="padding:${i ? '18px' : '0'} 0 0 0;font-family:${SANS};"><div style="font-size:16px;font-weight:600;color:${INK};margin:0 0 4px;">${s.title}</div><div style="font-size:15px;line-height:1.5;color:${BODY};">${s.text}</div></td></tr>`
       )
       .join('');
     return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFFFF;border-radius:16px;margin:0 0 24px;"><tr><td style="padding:22px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table></td></tr></table>`;
@@ -181,7 +180,7 @@ export function buildFamilyEmail(kind: FamilyEmailKind, input: FamilyEmailInput)
         name ? `Welcome, ${name}.<br>Let&#39;s find something good.` : 'Welcome.<br>Let&#39;s find something good.',
         [
           {
-            p: "I'm Kelly. My husband Evan and I are Seattle parents of two, and we built Little Sound because finding activities for our kids meant five websites and a lot of Sunday nights.",
+            p: "I'm Kelly. My husband Evan and I are Seattle parents of two, and we built Little Sound because finding activities for our kids meant bouncing between websites, juggling dozens of tabs and giving up a lot of evenings.",
           },
           { p: "Here's how to make it work for you:", strong: true },
           {

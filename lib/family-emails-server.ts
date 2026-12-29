@@ -49,7 +49,10 @@ export async function sendFamilyEmail(
   kind: FamilyEmailKind,
   extra: { savedCount?: number } = {}
 ): Promise<'sent' | 'already' | 'failed'> {
-  const unsub = kind === 'welcome' ? null : newsUnsubscribeUrl(to.userId);
+  // Every email, the welcome included (2026-12-29), carries "Unsubscribe from
+  // tips" and the mail-app unsubscribe header. It stops tips only, never
+  // account emails or the registration alerts a family turned on.
+  const unsub = newsUnsubscribeUrl(to.userId);
   const built = buildFamilyEmail(kind, {
     firstName: to.firstName,
     siteUrl: SITE_URL,
