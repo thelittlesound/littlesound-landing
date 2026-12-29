@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import Nav from './components/Nav';
+import AnalyticsGuard from './components/AnalyticsGuard';
+import { ANALYTICS_SNIPPET } from '@/lib/analytics';
 
 export const metadata: Metadata = {
   title: 'Little Sound | Family Activity Planning Platform',
@@ -30,30 +32,16 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        {/* Google Analytics */}
-        <script
-          async
-          src={`https://www.googletagmanager.com/gtag/js?id=G-BTCSG44WTH`}
-        ></script>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', 'G-BTCSG44WTH', {
-                page_path: window.location.pathname,
-              });
-            `,
-          }}
-        ></script>
-        
+        {/* Google Analytics, public pages only: lib/analytics.ts */}
+        <script dangerouslySetInnerHTML={{ __html: ANALYTICS_SNIPPET }} />
+
         {/* Favicon */}
         <link rel="icon" href="/favicon.ico" />
         
         {/* Fonts are loaded via CSS @import */}
       </head>
       <body>
+        <AnalyticsGuard />
         <Nav />
         {children}
       </body>

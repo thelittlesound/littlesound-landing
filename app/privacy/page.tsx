@@ -40,7 +40,7 @@ export default function PrivacyPolicy() {
       <h2 style={h2}>Information we collect automatically</h2>
       <ul style={list}>
         <li><strong>Technical records:</strong> the companies that run our site receive your IP address, browser type and the pages requested. This keeps the site working and secure.</li>
-        <li><strong>Analytics:</strong> Google Analytics runs on our pages, including when you’re signed in. It records the pages you visit, how you use them, your device and browser type, and your general location. It uses a cookie with a random ID. Page addresses can include what you’re browsing for, an age group, and a random code that stands for a child. We don’t put your name, your email or a child’s name in page addresses.</li>
+        <li><strong>Analytics:</strong> Google Analytics runs only on our public pages, such as the homepage and Discover. It’s off on sign-up, sign-in, password and account pages. On public pages it records what you visit, how you use the page, your device and browser type, and your general location. It uses a cookie with a random ID. We don’t send it your name, your email, what you type in search or your children’s details.</li>
         <li><strong>Email activity:</strong> for some emails, we record whether the email was delivered, opened, clicked, bounced or reported as spam. We also keep a record of the alerts we send you.</li>
         <li><strong>Your location, only if you tap “Use my location”:</strong> your browser works out the nearest neighborhood on your own device. We don’t receive or store your exact location.</li>
       </ul>
@@ -48,10 +48,10 @@ export default function PrivacyPolicy() {
       <h2 style={h2}>Cookies and similar storage</h2>
       <ul style={list}>
         <li><strong>Needed:</strong> to keep you signed in and remember the site password.</li>
-        <li><strong>Preferences:</strong> to remember how you like your dashboard, stored in your browser.</li>
-        <li><strong>Analytics:</strong> Google Analytics, on all our pages. You can block it in your browser settings or with <a href="https://tools.google.com/dlpage/gaoptout" style={link}>Google’s opt-out tool</a>.</li>
+        <li><strong>Preferences:</strong> to remember how you like your dashboard, and which child or age you’re browsing for until you close the tab. These stay in your browser.</li>
+        <li><strong>Analytics:</strong> Google Analytics, on public pages only. You can block it in your browser settings or with <a href="https://tools.google.com/dlpage/gaoptout" style={link}>Google’s opt-out tool</a>.</li>
       </ul>
-      <p style={para}>We don’t show third-party ads.</p>
+      <p style={para}>We don’t show third-party ads, and Google Analytics’ advertising features are turned off.</p>
 
       <h2 style={h2}>How we use information</h2>
       <p style={para}>We use it to:</p>

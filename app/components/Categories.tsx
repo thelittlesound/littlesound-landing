@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import { LineIcon } from './LineIcon';
 import { useCatalogStats } from './useCatalogStats';
@@ -27,6 +26,8 @@ export default function Categories() {
   const live = useCatalogStats().byCategory;
   const total = live ? Object.values(live).reduce((a, b) => a + b, 0) : 0;
 
+  // Plain links, not <Link>: a full page load lets Discover take the age out
+  // of its address before Google Analytics starts (lib/analytics.ts).
   const href = (category?: string) => {
     const params = new URLSearchParams();
     if (category) params.set('category', category);
@@ -79,7 +80,7 @@ export default function Categories() {
           {CATEGORIES.map((c) => {
             const n = live?.[c] ?? 0;
             return (
-              <Link
+              <a
                 key={c}
                 href={href(c)}
                 className="min-h-[60px] px-3.5 py-2 rounded-[16px] border-[1.5px] border-cream-700 bg-white text-text-dark flex items-center gap-2.5 no-underline transition-colors hover:border-teal-700"
@@ -91,14 +92,14 @@ export default function Categories() {
                     {live ? `${n} ${n === 1 ? 'program' : 'programs'}` : ''}
                   </span>
                 </span>
-              </Link>
+              </a>
             );
           })}
         </div>
 
-        <Link href={href()} className="btn btn-primary no-underline">
+        <a href={href()} className="btn btn-primary no-underline">
           {live ? `Browse all ${total} programs` : 'Browse all programs'} &rarr;
-        </Link>
+        </a>
       </div>
     </section>
   );

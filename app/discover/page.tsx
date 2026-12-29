@@ -13,6 +13,7 @@ import { CAMP_THEMES, campTheme, themeLabel } from '@/lib/camps';
 import { KIND_DEFS, kindsOf, kindLabel, showKinds } from '@/lib/kinds';
 import { closeness, isRegion, parse, placeLabel, type Place, type SearchQuery } from '@/lib/search';
 import { siteName } from '@/lib/age-words';
+import { DISCOVER_KEY, takeDiscoverStart } from '@/lib/analytics';
 import { GOALS, picksFor, type Goal } from '@/lib/picks';
 import SearchBox from './SearchBox';
 import { CATEGORY_NAMES, CATEGORY_TINTS } from '@/lib/categories';
@@ -253,16 +254,18 @@ export default function Discover() {
     if (cat && CATEGORY_NAMES.includes(cat)) setCategory(cat);
     const th = params.get('theme');
     if (cat === 'Camps' && th && (CAMP_THEMES as readonly string[]).includes(th)) setTheme(th);
-    const forId = params.get('for');
+    // for, age and q never stay in the address (lib/analytics.ts).
+    const start = takeDiscoverStart();
+    const forId = start.for;
     if (forId) setForKidId(forId);
-    const age = params.get('age');
+    const age = start.age;
     if (age) {
       // Homepage links use an en dash (2–4); keys use a hyphen.
       const normalized = age.replace('–', '-');
       const group = AGE_GROUPS.find((g) => g.key === normalized);
       if (group) setAgeGroup(group);
     }
-    const q = params.get('q');
+    const q = start.q;
     if (q) setPendingQuery(q);
   }, []);
 
@@ -319,10 +322,6 @@ export default function Discover() {
     if (pendingQuery == null) return;
     applySearch(parse(pendingQuery, kids));
     setPendingQuery(null);
-    // Clear ?q= so a refresh after editing the chips doesn't bring it back.
-    const url = new URL(window.location.href);
-    url.searchParams.delete('q');
-    window.history.replaceState(null, '', url.toString());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingQuery, kids]);
 
@@ -345,12 +344,16 @@ export default function Discover() {
     setUseInterests(true);
     setAgeExact(null);
     setAgeGroup(AGE_GROUPS[0]);
-    const url = new URL(window.location.href);
-    if (id) url.searchParams.set('for', id);
-    else url.searchParams.delete('for');
-    url.searchParams.delete('age');
-    window.history.replaceState(null, '', url.toString());
   }
+
+  // A refresh, or coming back from a provider's site, keeps the child and age.
+  // Kept in this tab, not in the address, so Google never sees them.
+  useEffect(() => {
+    try {
+      const keep = { ...(forKidId ? { for: forKidId } : {}), ...(ageGroup !== AGE_GROUPS[0] ? { age: ageGroup.key } : {}) };
+      sessionStorage.setItem(DISCOVER_KEY, JSON.stringify(keep));
+    } catch {}
+  }, [forKidId, ageGroup]);
 
   function applySearch(q: SearchQuery) {
     if (q.cat) {
