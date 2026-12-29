@@ -174,14 +174,14 @@ export async function GET(request: NextRequest) {
       continue;
     }
 
-    const { subject, html } = buildAlertEmail({
+    const { subject, html, text } = buildAlertEmail({
       firstName: profile.first_name,
       alerts: due,
-      dashboardUrl: `${SITE_URL}/families/dashboard`,
+      siteUrl: SITE_URL,
       unsubscribeUrl: unsubscribeUrl(userId),
       plus: plusUsers.has(userId),
     });
-    const ok = await sendEmail({ to: profile.email, toName: profile.first_name ?? '', subject, html });
+    const ok = await sendEmail({ to: profile.email, toName: profile.first_name ?? '', subject, html, text });
     if (!ok) continue; // not logged, so it's tried again tomorrow
     emails += 1;
     const { error: logErr } = await supabaseAdmin

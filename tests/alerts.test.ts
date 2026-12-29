@@ -17,8 +17,11 @@ ok(registrationAlerts('90', reg as any, '2026-11-19', new Set(['90|2026-11-21'])
 const act = { activityId: '90', title: 'Ski Camp', provider: 'Snoqualmie', website: 'https://x.example', neighborhood: null };
 const plan = planFamily({ today: '2026-11-19', saved: [act], picks: [], dates: new Map([['90', reg as any]]), reminders: R });
 ok(plan.alerts.length === 1 && plan.alerts[0].kind === 'reg-eve' && plan.alerts[0].explicit === true && /tomorrow at 9am/.test(plan.alerts[0].text), 'planner: day-before reminder: ' + plan.alerts[0]?.text);
-const e = buildAlertEmail({ firstName: 'Kelly', alerts: plan.alerts, dashboardUrl: 'd', unsubscribeUrl: 'u' });
-ok(e.subject === 'Registration opens tomorrow: Ski Camp' && /Registration reminder/.test(e.html), 'email subject for the day-before reminder');
+const e = buildAlertEmail({ firstName: 'Kelly', alerts: plan.alerts, siteUrl: 'https://s.example', unsubscribeUrl: 'u' });
+ok(e.subject === 'Registration opens tomorrow: Ski Camp' && /Registration opens tomorrow\./.test(e.html), 'email subject for the day-before reminder');
+ok(e.html.includes('background:#F5EFE0') && e.html.includes('Turn off these emails') && !e.html.includes('Unsubscribe from tips') && e.html.includes('https://x.example') && e.text.includes('Ski Camp (Snoqualmie)'), 'branded, with its own off switch, and a plain-text version');
+const bad = buildAlertEmail({ firstName: null, alerts: [{ ...plan.alerts[0], activity: { ...act, title: '<i>x', website: 'javascript:1' } }], siteUrl: 's', unsubscribeUrl: null, plus: true });
+ok(!bad.html.includes('<i>') && !bad.html.includes('javascript:') && !/Plus/.test(bad.html) && !bad.html.includes('Turn off'), 'listing text escaped, only web links, no Plus wording');
 const plain = planFamily({ today: '2026-11-19', saved: [act], picks: [], dates: new Map([['90', reg as any]]) });
 ok(plain.alerts[0].kind === 'reg-soon' && !plain.alerts[0].explicit, 'without reminder: a normal "opens soon" alert');
 

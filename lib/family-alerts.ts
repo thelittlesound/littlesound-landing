@@ -5,7 +5,8 @@
 import type { DateItem } from './activity-dates';
 import { describeItem } from './date-agent-logic';
 import { reconcile, registrationAlerts, sessionKey, whenText, type CalendarActivity } from './family-calendar';
-import { emailShell, esc } from './notify';
+import { esc } from './notify';
+import { shell } from './family-emails';
 
 export interface PickLike {
   id: string;
@@ -88,11 +89,11 @@ const ORDER: Alert['kind'][] = ['reg-today', 'reg-eve', 'reg-soon', 'changed', '
 export function buildAlertEmail(opts: {
   firstName: string | null;
   alerts: Alert[];
-  dashboardUrl: string;
+  siteUrl: string;
   unsubscribeUrl: string | null;
   /** Little Sound Plus: alerts also cover listings that fit their kids. */
   plus?: boolean;
-}): { subject: string; html: string } {
+}): { subject: string; html: string; text: string } {
   const alerts = [...opts.alerts].sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
   const one = alerts.length === 1 ? alerts[0] : null;
   const title = (a: Alert) => a.activity.title;
@@ -108,25 +109,31 @@ export function buildAlertEmail(opts: {
       : `No longer listed: ${title(one)}`
     : `${alerts.length} updates for your family's activities`;
 
-  const items = alerts
-    .map((a) => {
-      const name = a.activity.website
-        ? `<a href="${esc(a.activity.website)}" style="color:#0D5C6E;font-weight:600;">${esc(title(a))}</a>`
-        : `<strong style="color:#1C3A4A;">${esc(title(a))}</strong>`;
-      const by = a.activity.provider ? ` <span style="color:#7A9AAA;">· ${esc(a.activity.provider)}</span>` : '';
-      return `<li style="margin:0 0 14px;">${name}${by}<br>${esc(a.text)}</li>`;
-    })
-    .join('');
-  const hi = opts.firstName ? `Hi ${esc(opts.firstName)},` : 'Hi there,';
-  const footer = opts.unsubscribeUrl
-    ? `<p style="font-size:12px;color:#7A9AAA;margin-top:24px;">You're getting this because ${opts.plus ? 'you saved these activities or they fit your kids (Little Sound Plus)' : 'you saved these activities on Little Sound'}. <a href="${esc(opts.unsubscribeUrl)}" style="color:#7A9AAA;">Turn off these emails</a>.</p>`
-    : '';
-  const body = `<p>${hi}</p><p>${opts.plus ? "Here's what's coming up for your saved activities and programs that fit your kids:" : "Here's what's coming up for the activities you saved:"}</p><ul style="padding-left:18px;margin:16px 0;">${items}</ul>${footer}`;
-  return {
-    subject,
-    html: emailShell(one && one.kind.startsWith('reg') ? 'Registration reminder' : 'Updates for your family', body, {
-      label: 'Open your dashboard',
-      href: opts.dashboardUrl,
-    }),
-  };
+  const reg = !!one && one.kind.startsWith('reg');
+  const name = opts.firstName?.trim() ? esc(opts.firstName.trim()) : '';
+  // Same branded design as the welcome series (Evan, 2026-12-29).
+  const { html, text } = shell({
+    preview: one ? esc(one.text) : 'What’s coming up for your family.',
+    heading: one?.kind === 'reg-today' ? 'Registration opens today.' : one?.kind === 'reg-eve' ? 'Registration opens tomorrow.' : reg ? 'Registration opens soon.' : 'Updates for your family.',
+    blocks: [
+      { p: name ? `Hi ${name},` : 'Hi there,' },
+      { p: opts.plus ? 'Here’s what’s coming up for your saved activities and programs that fit your kids.' : 'Here’s what’s coming up for the activities you saved.' },
+      {
+        activities: alerts.map((a) => ({
+          title: title(a),
+          by: a.activity.provider || null,
+          href: a.activity.website && /^https?:\/\//i.test(a.activity.website) ? a.activity.website : null,
+          text: a.text,
+        })),
+      },
+      { button: { label: 'Open your dashboard', href: `${opts.siteUrl}/families/dashboard` } },
+    ],
+    footer: {
+      why: opts.plus ? 'You’re getting this because you saved these activities or they fit your kids.' : 'You’re getting this because you saved these activities on Little Sound.',
+      unsubscribeUrl: opts.unsubscribeUrl,
+      unsubscribeLabel: 'Turn off these emails',
+      siteUrl: opts.siteUrl,
+    },
+  });
+  return { subject, html, text };
 }

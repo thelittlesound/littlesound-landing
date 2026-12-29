@@ -49,6 +49,8 @@ export type Block =
   | { p: string; strong?: boolean }
   | { steps: { title: string; text: string; icon: 'search' | 'save' | 'calendar' }[] }
   | { list: string[] }
+  /** One white card of activities (registration alerts). Plain text; escaped here. */
+  | { activities: { title: string; by: string | null; href: string | null; text: string }[] }
   | { button: { label: string; href: string }; after?: { lead: string; label: string; href: string } };
 
 // Numbered tan circles beside each step. Text, not pictures: Gmail and
@@ -64,6 +66,18 @@ function blockHtml(b: Block): string {
     return `<ol style="margin:0 0 20px;padding-left:22px;font-family:${SANS};font-size:16px;line-height:1.6;color:${INK};">${b.list
       .map((li) => `<li style="margin:0 0 8px;">${li}</li>`)
       .join('')}</ol>`;
+  }
+  if ('activities' in b) {
+    const rows = b.activities
+      .map((a, i) => {
+        const name = a.href
+          ? `<a href="${esc(a.href)}" style="color:${TEAL};font-weight:600;">${esc(a.title)}</a>`
+          : `<strong style="color:${INK};font-weight:600;">${esc(a.title)}</strong>`;
+        const by = a.by ? `<div style="font-size:14px;color:${MUTED};margin:2px 0 0;">${esc(a.by)}</div>` : '';
+        return `<tr><td style="padding:${i ? '16px' : '0'} 0 ${i < b.activities.length - 1 ? '16px' : '0'};${i ? 'border-top:1px solid #E8DFC8;' : ''}font-family:${SANS};"><div style="font-size:16px;line-height:1.4;">${name}</div>${by}<div style="font-size:15px;line-height:1.5;color:${BODY};margin:6px 0 0;">${esc(a.text)}</div></td></tr>`;
+      })
+      .join('');
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFFFF;border-radius:16px;margin:0 0 24px;"><tr><td style="padding:22px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table></td></tr></table>`;
   }
   if ('steps' in b) {
     const rows = b.steps
@@ -90,6 +104,7 @@ function blockText(b: Block): string {
       .replace(/&quot;/g, '"');
   if ('p' in b) return strip(b.p);
   if ('list' in b) return b.list.map((li, i) => `${i + 1}. ${strip(li)}`).join('\n');
+  if ('activities' in b) return b.activities.map((a) => `- ${a.title}${a.by ? ` (${a.by})` : ''}: ${a.text}${a.href ? `\n  ${a.href}` : ''}`).join('\n');
   if ('steps' in b) return b.steps.map((s) => `- ${s.title}: ${strip(s.text)}`).join('\n');
   const after = b.after ? `\n${b.after.lead} ${b.after.label}: ${b.after.href}` : '';
   return `${b.button.label}: ${b.button.href}${after}`;
@@ -101,12 +116,13 @@ export function shell(opts: {
   heading: string;
   blocks: Block[];
   /** `settings: false`: no "Email settings" link (a closed or erased account has none). */
-  footer: { why: string; unsubscribeUrl: string | null; siteUrl: string; settings?: boolean };
+  footer: { why: string; unsubscribeUrl: string | null; siteUrl: string; settings?: boolean; unsubscribeLabel?: string };
 }): { html: string; text: string } {
   const { preview, heading, blocks, footer } = opts;
-  const settings = `${footer.siteUrl}/families/dashboard`;
+  const settings = `${footer.siteUrl}/families/account/emails`;
+  const unsubscribe = footer.unsubscribeLabel ?? 'Unsubscribe from tips';
   const footerLinks = [
-    footer.unsubscribeUrl ? `<a href="${esc(footer.unsubscribeUrl)}" style="color:${MUTED};">Unsubscribe from tips</a>` : '',
+    footer.unsubscribeUrl ? `<a href="${esc(footer.unsubscribeUrl)}" style="color:${MUTED};">${unsubscribe}</a>` : '',
     footer.settings === false ? '' : `<a href="${settings}" style="color:${MUTED};">Email settings</a>`,
     `<a href="${footer.siteUrl}" style="color:${MUTED};">thelittlesound.com</a>`,
   ]
@@ -145,7 +161,7 @@ ${blocks.map(blockHtml).join('\n')}
     '',
     '--',
     footer.why,
-    footer.unsubscribeUrl ? `Unsubscribe from tips: ${footer.unsubscribeUrl}` : '',
+    footer.unsubscribeUrl ? `${unsubscribe}: ${footer.unsubscribeUrl}` : '',
     footer.settings === false ? '' : `Email settings: ${settings}`,
   ]
     .filter((l, i, a) => !(l === '' && a[i - 1] === ''))
