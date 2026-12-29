@@ -3,6 +3,7 @@ import type { EmailOtpType } from '@supabase/supabase-js';
 import { createSupabaseServerClient } from '@/lib/supabase-server';
 import { safeNext } from '@/lib/safe-next';
 import { sendWelcomeIfFamily } from '@/lib/family-emails-server';
+import { grantSiteAccess } from '@/lib/site-gate';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,8 +14,10 @@ export const dynamic = 'force-dynamic';
 // moment a family confirms, and open the right page on thelittlesound.com.
 //
 // Let past the site password in middleware.ts: the gate keeps only the path,
-// so it would drop the token. The page we send them to still asks for the
-// password on a device that hasn't entered it.
+// so it would drop the token. A valid link also unlocks the site on this
+// browser (2026-12-29): only someone who got past the password could sign up
+// or ask for a reset, and families often open the email on another device or
+// in their mail app's own browser, which would otherwise ask again.
 
 const TYPES: EmailOtpType[] = ['signup', 'email', 'recovery', 'invite', 'magiclink', 'email_change'];
 
@@ -54,7 +57,7 @@ export async function GET(request: NextRequest) {
       if ((type === 'signup' || type === 'email') && data.user) {
         await sendWelcomeIfFamily(data.user.id); // never throws; logged so it goes once
       }
-      return go(dest);
+      return grantSiteAccess(go(dest));
     }
     console.error('[auth/confirm] verifyOtp failed:', error.message);
   }

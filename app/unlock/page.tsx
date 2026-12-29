@@ -46,7 +46,7 @@ function UnlockForm() {
           Little Sound
         </h1>
         <p className="text-text-mid text-[14px] leading-relaxed mb-6">
-          This site is currently private while we build. Enter the access password to continue.
+          Little Sound is private for now while we test it with a small group of families. Enter the password from your invite to continue.
         </p>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
