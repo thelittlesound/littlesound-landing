@@ -33,7 +33,6 @@ export default function PrivacyPolicy() {
         <li><strong>Your family, if you choose:</strong> your neighborhood and, for each child, a first name or nickname, age and interests. Please don’t give us a child’s last name, birthday, school or health details.</li>
         <li><strong>Your plans:</strong> activities you save, sessions, reminders, summer plans, budget limits and costs you enter.</li>
         <li><strong>Your choices:</strong> email settings, promo codes and membership status, and when you agreed to our terms and this policy.</li>
-        <li><strong>Earlier email list:</strong> your email address and the name you gave us. Our website no longer offers this sign-up.</li>
         <li><strong>Messages:</strong> what you write when you contact us or answer our questions.</li>
         <li><strong>Provider account:</strong> your name, email, phone, website, business details, listings, and any listing claim, including your role and message.</li>
       </ul>
@@ -99,7 +98,6 @@ export default function PrivacyPolicy() {
         <li><strong>A child you remove, or plans you clear:</strong> 30 days, so you can bring them back, then erased.</li>
         <li><strong>A closed family account:</strong> 30 days, then erased. You can also erase it right away.</li>
         <li><strong>Email activity and alert records:</strong> until your account is erased.</li>
-        <li><strong>Earlier email list:</strong> until you ask us to delete it. If you unsubscribe, we keep your address so we know not to email you.</li>
         <li><strong>Provider accounts and claims:</strong> until you ask us to delete them.</li>
         <li><strong>Analytics:</strong> up to 14 months for individual visits. Summary reports may be kept longer.</li>
         <li><strong>Payment records:</strong> as long as tax and payment rules require.</li>

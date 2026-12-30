@@ -14,7 +14,6 @@ export default function TermsOfService() {
       <h2 style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 600, fontSize: "1.25rem", marginTop: "2.5rem", marginBottom: "0.75rem" }}>Accounts and Listings</h2>
       <p>Family and provider accounts are free. Keep your login secure and the information you give us accurate.</p>
       <p>Listings describe programs run by independent providers, with details taken from each provider's own site. Details can change, so confirm dates, ages, and prices with the provider before you sign up. You sign up and pay with the provider directly; Little Sound isn't part of that agreement.</p>
-      <p>If you joined our earlier email list, you can leave it at any time by unsubscribing from our emails.</p>
  
       <h2 style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 600, fontSize: "1.25rem", marginTop: "2.5rem", marginBottom: "0.75rem" }}>Use of the Site</h2>
       <p>You agree to use thelittlesound.com for lawful purposes only. You may not:</p>
