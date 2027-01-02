@@ -64,6 +64,7 @@ const canLook = (s: Suggestion, reasons: Reason[]) => !s.second_look_at && (reas
 export default function SuggestionsInbox({
   suggestions,
   autoAdded = [],
+  autoSkipped = [],
   today,
   onToast,
   reload,
@@ -71,6 +72,8 @@ export default function SuggestionsInbox({
   suggestions: Suggestion[];
   /** Added automatically in the last 30 days (Undo log). */
   autoAdded?: Suggestion[];
+  /** Skipped by the rules in the last 30 days. */
+  autoSkipped?: Suggestion[];
   today: string;
   onToast: (msg: string, ok: boolean) => void;
   reload: () => void;
@@ -85,6 +88,8 @@ export default function SuggestionsInbox({
   const [confirmClear, setConfirmClear] = useState(false);
   const [looking, setLooking] = useState<{ done: number; total: number; added: number } | null>(null);
   const [showAllAuto, setShowAllAuto] = useState(false);
+  const [showSkipped, setShowSkipped] = useState(false);
+  const [showLook, setShowLook] = useState(false);
   const setEdit = (id: string, field: keyof Edit, value: string) => setEdits((all) => ({ ...all, [id]: { ...all[id], [field]: value } }));
 
   const rows = useMemo(
@@ -98,7 +103,6 @@ export default function SuggestionsInbox({
   const held = inArea.filter((r) => r.held);
   const ticked = ready.filter((r) => !skip.has(r.s.id));
   const busy = !!acting || !!bulk || !!looking;
-  const lookable = look.filter((r) => canLook(r.s, r.reasons));
 
   // The second look (lib/second-look.ts): one step per call, up to two per
   // suggestion (place, then ages), two suggestions at a time.
@@ -127,6 +131,25 @@ export default function SuggestionsInbox({
       setActing(null);
     }
   }
+  // Settle everything the rules can, then have the agent read the rest.
+  async function sortAll() {
+    setActing('sort');
+    let ids: string[] = [];
+    try {
+      const res = await fetch('/api/admin/agent/sort', { method: 'POST' });
+      if (res.status === 401) { window.location.href = '/admin/login'; return; }
+      const r = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(r.error || 'Failed');
+      ids = r.toRead ?? [];
+      onToast(`${r.added} added · ${r.skipped} skipped · ${r.held} held${ids.length ? ` · reading ${ids.length} more sites` : ''}`, true);
+      reload();
+    } catch (e) {
+      onToast(e instanceof Error ? e.message : 'Failed', false);
+    } finally {
+      setActing(null);
+    }
+    if (ids.length) await lookAll(ids);
+  }
   async function lookAll(ids: string[]) {
     setLooking({ done: 0, total: ids.length, added: 0 });
     let next = 0, added = 0, failed = 0, signedOut = false;
@@ -139,7 +162,7 @@ export default function SuggestionsInbox({
         setLooking((l) => (l ? { ...l, done: l.done + 1, added } : l));
       }
     };
-    await Promise.all([worker(), worker()]);
+    await Promise.all([worker(), worker(), worker(), worker()]);
     setLooking(null);
     onToast(signedOut ? 'Signed out: sign in again to finish' : `Second look done: ${added} added automatically${failed ? ` · ${failed} couldn't be read` : ''}`, !signedOut);
     reload();
@@ -261,7 +284,7 @@ export default function SuggestionsInbox({
         <section className="bg-white rounded-2xl shadow-[0_2px_14px_rgba(13,92,110,0.08)] p-5 sm:p-7 space-y-3">
           <div>
             <h3 className="font-display text-2xl text-teal-800">Added automatically · {autoAdded.length}</h3>
-            <p className="text-sm text-text-mid">Place and ages came from their own site, so these went live by themselves (last 30 days). Undo takes one off Discover and back to the inbox.</p>
+            <p className="text-sm text-text-mid">Every fact came from their own site, so these went live by themselves (last 30 days). If their site gives no ages, Discover says so. Undo takes one off Discover and holds it.</p>
           </div>
           <ul className="divide-y divide-cream-700">
             {(showAllAuto ? autoAdded : autoAdded.slice(0, 8)).map((s) => (
@@ -275,14 +298,14 @@ export default function SuggestionsInbox({
                       {s.neighborhood}
                       {s.area_note ? ` · ${s.area_note}` : ''}
                     </span>
-                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${s.ages_note ? 'bg-cream-500 text-gold-deep' : 'bg-success-light text-success-dark'}`}>
-                      {agesOf(s)}
-                      {s.ages_note && host(s.source_url || s.website || '') ? ` · per ${host(s.source_url || s.website || '')}` : ' · stated'}
+                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${s.ages_note || !agesOf(s) ? 'bg-cream-500 text-gold-deep' : 'bg-success-light text-success-dark'}`}>
+                      {agesOf(s) ?? 'Ages not on their site'}
+                      {!agesOf(s) ? '' : s.ages_note && host(s.source_url || s.website || '') ? ` · per ${host(s.source_url || s.website || '')}` : ' · stated'}
                     </span>
                     {s.reviewed_at && <span className="text-xs px-2.5 py-1 text-text-mid">{s.reviewed_at.slice(0, 10)}</span>}
                   </div>
                 </div>
-                <button type="button" className={btnSecondary} disabled={busy} onClick={() => act(s.id, 'undo', `"${s.title}" is off Discover and back in the inbox`)}>
+                <button type="button" className={btnSecondary} disabled={busy} onClick={() => act(s.id, 'undo', `"${s.title}" is off Discover and held`)}>
                   {acting === s.id + 'undo' ? '…' : 'Undo'}
                 </button>
               </li>
@@ -292,6 +315,36 @@ export default function SuggestionsInbox({
             <button type="button" onClick={() => setShowAllAuto(true)} className="min-h-[44px] text-sm font-medium text-teal-800 underline">
               Show {autoAdded.length - 8} more
             </button>
+          )}
+        </section>
+      )}
+
+      {/* Skipped automatically (lib/suggestion-triage.ts) */}
+      {autoSkipped.length > 0 && (
+        <section className="bg-white rounded-2xl shadow-[0_2px_14px_rgba(13,92,110,0.08)] p-5 sm:p-7 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-display text-2xl text-teal-800">Skipped automatically · {autoSkipped.length}</h3>
+              <p className="text-sm text-text-mid">One-time events, past years, and programs outside our area or with no confirmed place (last 30 days). Nothing to do here.</p>
+            </div>
+            <button type="button" aria-expanded={showSkipped} className={btnSecondary} onClick={() => setShowSkipped((v) => !v)}>{showSkipped ? 'Hide' : 'Show'}</button>
+          </div>
+          {showSkipped && (
+            <ul className="divide-y divide-cream-700">
+              {autoSkipped.map((s) => (
+                <li key={s.id} className="py-3 flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex-1 basis-[260px] min-w-0">
+                    <div className="font-semibold text-[15px] text-text-dark">
+                      {s.title} <span className="font-normal text-text-mid">· {s.business}</span>
+                    </div>
+                    <p className="text-sm text-text-mid">{(s.second_look ?? '').split('\n').pop()?.replace(/^Skipped: /, '')}</p>
+                  </div>
+                  <button type="button" className={btnSecondary} disabled={busy} onClick={() => act(s.id, 'unskip', `"${s.title}" is in Held, where you can add it`)}>
+                    {acting === s.id + 'unskip' ? '…' : 'Bring back'}
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
       )}
@@ -372,17 +425,21 @@ export default function SuggestionsInbox({
       {(look.length > 0 || held.length > 0) && (
         <section className="bg-white rounded-2xl shadow-[0_2px_14px_rgba(13,92,110,0.08)] p-5 sm:p-7 space-y-4">
           <div>
-            <h3 className="font-display text-2xl text-teal-800">Needs a look · {look.length}</h3>
+            <h3 className="font-display text-2xl text-teal-800">{look.length ? `Being sorted · ${look.length}` : 'Held'}</h3>
             <p className="text-sm text-text-mid">
-              Fix it here and add, hold it for later, or dismiss it. A second look reads up to 5 more pages of their own site for what&apos;s missing, and adds it if that settles it.
+              {look.length
+                ? 'Nothing for you to do. The agent reads a few more of these sites each day, then adds or skips each one. Most are settled within a week.'
+                : 'Kept aside until you come back to them.'}
             </p>
           </div>
-          {lookable.length > 0 && (
-            <button type="button" className={btnPrimary} disabled={busy} onClick={() => lookAll(lookable.map((r) => r.s.id))}>
-              Second look for all {lookable.length}
-            </button>
-          )}
           {look.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className={btnPrimary} disabled={busy} onClick={sortAll}>{acting === 'sort' ? 'Sorting…' : 'Sort them all now'}</button>
+              <button type="button" aria-expanded={showLook} className={btnSecondary} onClick={() => setShowLook((v) => !v)}>{showLook ? 'Hide the list' : 'Show the list'}</button>
+              <span className="text-sm text-text-mid">Keep this tab open while it runs. It uses paid AI for the sites it has to read.</span>
+            </div>
+          )}
+          {showLook && look.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {REASONS.map((r) => {
                 const n = look.filter((x) => x.reasons.includes(r)).length;
@@ -395,7 +452,7 @@ export default function SuggestionsInbox({
             </div>
           )}
           <div className="grid md:grid-cols-2 gap-4">
-            {look.map(({ s, reasons, area: a }) => (
+            {showLook && look.map(({ s, reasons, area: a }) => (
               <LookCard
                 key={s.id}
                 s={s}

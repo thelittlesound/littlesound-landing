@@ -95,7 +95,7 @@ export async function addSuggestion(
     reviewed_by: reviewed.reviewed_by,
     admin_notes: [
       s.found_on?.startsWith('search:') ? 'Added from a discovery-agent suggestion (web search)' : 'Added from a date-agent suggestion',
-      opts.auto ? 'automatically (place and ages from their own site)' : null,
+      opts.auto ? `automatically (${ageMin == null && ageMax == null ? 'ages not on their site' : 'place and ages from their own site'})` : null,
     ].filter(Boolean).join(', '),
     level: s.level ?? null,
     serves: s.serves ?? null,
@@ -141,8 +141,8 @@ export async function addSuggestion(
 
 /**
  * Undo an automatic add: the listing comes off Discover (its submission is
- * marked rejected, so nothing is deleted) and the suggestion goes back to the
- * inbox for an admin.
+ * marked rejected, so nothing is deleted) and the suggestion is held, so the
+ * daily run doesn't add it again.
  */
 export async function undoAutoAdd(s: Record<string, any>, admin: string): Promise<AddResult> {
   if (s.status !== 'added' || !s.added_activity_id) return { ok: false, status: 409, error: 'Not an added listing.' };
@@ -155,6 +155,6 @@ export async function undoAutoAdd(s: Record<string, any>, admin: string): Promis
       .update({ status: 'rejected', admin_notes: [sub.admin_notes, `Undone by ${admin}`].filter(Boolean).join(' · ') })
       .eq('id', sub.id);
   }
-  await updateSuggestion(s.id, { status: 'pending', added_activity_id: null, reviewed_by: null, reviewed_at: null, auto_added: false });
+  await updateSuggestion(s.id, { status: 'held', added_activity_id: null, reviewed_by: null, reviewed_at: null, auto_added: false });
   return { ok: true, activityId: s.added_activity_id };
 }

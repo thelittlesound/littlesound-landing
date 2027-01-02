@@ -2,8 +2,8 @@
 
 // Agent tab → dates waiting for review (approved mockup 2027-01-01,
 // https://claude.ai/artifact/6g16174qX5FndaLu2y9LNX). "Ready to approve" comes
-// ticked and goes live in one click; "Needs a look" is grouped by what's
-// wrong. Below: the publish-without-asking switch and what it published.
+// ticked and goes live in one click; "Kept back" is grouped by what's
+// wrong and needs nothing from anyone. Below: the publish-without-asking switch and what it published.
 
 import { useMemo, useState } from 'react';
 import type { DateItem } from '@/lib/activity-dates';
@@ -72,7 +72,7 @@ export default function DatesInbox({
   const [skip, setSkip] = useState<Set<string>>(new Set()); // unticked Ready rows
   const [picked, setPicked] = useState<Set<string>>(new Set()); // ticked Needs-a-look rows
   const [open, setOpen] = useState<Set<string>>(new Set()); // rows showing every detail
-  const [shut, setShut] = useState<Set<string>>(new Set()); // closed groups
+  const [shut, setShut] = useState<Set<string>>(new Set(LOOK_GROUPS.map((g) => g.key))); // closed groups: optional reading
   const [showPublished, setShowPublished] = useState(false);
   const [bulk, setBulk] = useState<{ done: number; total: number } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -204,7 +204,7 @@ export default function DatesInbox({
         <div>
           <h2 className="font-display text-3xl font-light text-teal-800">Dates waiting for you</h2>
           <p className="text-sm text-text-mid">
-            {drafts.length === 0 ? 'Nothing waiting right now.' : `${ready.length} ready to approve together. ${plural(look.length, 'listing')} to look at.`}
+            {drafts.length === 0 ? 'Nothing waiting right now.' : `${ready.length} ready to approve together.${look.length ? ` ${plural(look.length, 'listing')} kept back.` : ''}`}
           </p>
         </div>
         {bulk && <p role="status" className="text-sm text-teal-800 font-medium">Working… {bulk.done} of {bulk.total}</p>}
@@ -232,8 +232,8 @@ export default function DatesInbox({
         <div className={card}>
           <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
             <div className="flex-1 basis-[300px] min-w-0">
-              <h3 className="text-lg font-semibold text-text-dark">Needs a look ({look.length})</h3>
-              <p className="text-sm text-text-mid">Grouped by what&apos;s wrong. Tick the ones you&apos;ve settled, then approve or dismiss them together.</p>
+              <h3 className="text-lg font-semibold text-text-dark">Kept back ({look.length})</h3>
+              <p className="text-sm text-text-mid">Optional. Something looks wrong on their site, so families don&apos;t see these dates. The agent checks again when the site changes.</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={busy || !chosen.length} onClick={() => runBulk(chosen, 'dismiss')} className={btnSecondary}>Dismiss {chosen.length}</button>

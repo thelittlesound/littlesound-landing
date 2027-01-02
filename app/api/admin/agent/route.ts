@@ -4,6 +4,7 @@ import { allRows } from '@/lib/all-rows';
 import { requireAdmin } from '@/lib/admin-auth';
 import { getListingsForDates, getDatesByActivity } from '@/lib/activity-dates-server';
 import { AGENT, isAgentApproval } from '@/lib/date-agent-logic';
+import { AUTO_REVIEWER } from '@/lib/add-suggestion';
 import { AUTO_PUBLISH_SWITCH, autoPublishOn } from '@/lib/date-agent';
 
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,7 @@ export async function GET() {
   }
 
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
-  const [catalog, sourcesRes, draftsRes, suggestionsRes, datesRes, autoRes, autoPublish] = await Promise.all([
+  const [catalog, sourcesRes, draftsRes, suggestionsRes, datesRes, autoRes, autoPublish, skippedRes] = await Promise.all([
     getListingsForDates(),
     supabaseAdmin.from('listing_sources').select('activity_id, last_checked_at, last_status, last_message, checked_urls'),
     supabaseAdmin.from('date_drafts').select('*').eq('status', 'pending').order('created_at', { ascending: true }),
@@ -31,6 +32,8 @@ export async function GET() {
     // Added automatically in the last 30 days, for the Undo log (supabase/age-words.sql).
     supabaseAdmin.from('suggested_listings').select('*').eq('status', 'added').eq('auto_added', true).gte('reviewed_at', since).order('reviewed_at', { ascending: false }),
     autoPublishOn(),
+    // Skipped by the rules in lib/suggestion-triage.ts in the last 30 days.
+    supabaseAdmin.from('suggested_listings').select('*').eq('status', 'dismissed').eq('reviewed_by', AUTO_REVIEWER).gte('reviewed_at', since).order('reviewed_at', { ascending: false }),
   ]);
 
   const sources = new Map(
@@ -106,6 +109,7 @@ export async function GET() {
     })).sort((a, b) => b.at.localeCompare(a.at)),
     suggestions: suggestionsRes.data ?? [],
     autoAdded: autoRes.error ? [] : autoRes.data ?? [],
+    autoSkipped: skippedRes.data ?? [],
     aiConfigured: !!process.env.ANTHROPIC_API_KEY,
     scheduleConfigured: !!process.env.CRON_SECRET,
     jsReader: !!(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN),

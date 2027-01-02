@@ -22,6 +22,7 @@ interface Overview {
   drafts: Draft[];
   suggestions: Suggestion[];
   autoAdded?: Suggestion[];
+  autoSkipped?: Suggestion[];
   autoPublished?: AutoPublished[];
   autoPublish?: boolean;
   aiConfigured: boolean;
@@ -292,7 +293,7 @@ export default function AgentPanel({ onToast }: { onToast: (msg: string, ok: boo
       <DiscoveryPanel onNewSuggestions={load} />
 
       {/* Suggestions: Ready to add / Needs a look (SuggestionsInbox) */}
-      <SuggestionsInbox suggestions={data.suggestions} autoAdded={data.autoAdded ?? []} today={today} onToast={(m, ok) => toastRef.current(m, ok)} reload={load} />
+      <SuggestionsInbox suggestions={data.suggestions} autoAdded={data.autoAdded ?? []} autoSkipped={data.autoSkipped ?? []} today={today} onToast={(m, ok) => toastRef.current(m, ok)} reload={load} />
 
       {/* Couldn't read */}
       {unreadable.length > 0 && (

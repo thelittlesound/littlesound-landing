@@ -12,7 +12,7 @@ import {
   type FoundClub,
   type Known,
 } from '@/lib/discovery-logic';
-import { autoAddIfReady } from '@/lib/second-look';
+import { settle } from '@/lib/second-look';
 
 // Server-only: the discovery agent. For one search (a sport in an area) it
 // asks Claude to search the web for kids' programs, read each one's OWN site,
@@ -308,7 +308,7 @@ export async function runDiscoveryQuery(
     if (saved) {
       added += 1;
       savedNow.push(c);
-      if (await autoAddIfReady(saved)) live += 1;
+      if ((await settle(saved)).action === 'add') live += 1;
     }
   }
   // Later searches in this run treat these as known (an organization found

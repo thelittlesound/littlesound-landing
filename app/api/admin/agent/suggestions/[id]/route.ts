@@ -16,7 +16,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   const { action, edits } = await request.json().catch(() => ({}));
-  if (!['add', 'dismiss', 'clear', 'hold', 'unhold', 'undo'].includes(action)) {
+  if (!['add', 'dismiss', 'clear', 'hold', 'unhold', 'undo', 'unskip'].includes(action)) {
     return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
   }
 
@@ -25,6 +25,12 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
   if (action === 'undo') {
     const r = await undoAutoAdd(s, admin.email || 'admin');
     if ('error' in r) return NextResponse.json({ error: r.error }, { status: r.status });
+    return NextResponse.json({ success: true });
+  }
+  if (action === 'unskip') {
+    // Held, not waiting: the rules would only skip it again.
+    const { error } = await supabaseAdmin.from('suggested_listings').update({ status: 'held', reviewed_by: null, reviewed_at: null }).eq('id', s.id).eq('status', 'dismissed');
+    if (error) return NextResponse.json({ error: 'Could not bring it back.' }, { status: 500 });
     return NextResponse.json({ success: true });
   }
   if (s.status !== 'pending' && s.status !== 'held') return NextResponse.json({ error: `Already ${s.status}.` }, { status: 409 });
