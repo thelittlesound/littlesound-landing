@@ -1,11 +1,11 @@
 import { ageFits, browsableKids, categoriesFor, fitsKid, INTERESTS, namedCategories } from '@/lib/kid-match';
 import { INTERESTS as PROFILE_INTERESTS } from '@/lib/family-profile';
-import { CATEGORY_NAMES } from '@/lib/categories';
+import { CATEGORY_NAMES, INTEREST_NAMES } from '@/lib/categories';
 
 let pass = 0, fail = 0;
 const ok = (c: boolean, m: string) => { if (c) pass++; else { fail++; console.log('FAIL:', m); } };
 
-ok(INTERESTS === CATEGORY_NAMES && PROFILE_INTERESTS === CATEGORY_NAMES, 'interests are Discover\'s 14 everywhere');
+ok(INTERESTS === INTEREST_NAMES && PROFILE_INTERESTS === INTEREST_NAMES && INTEREST_NAMES.length === CATEGORY_NAMES.length - 1 && !INTEREST_NAMES.includes('Community'), 'interests are every category but Community, everywhere');
 
 const kids = browsableKids([
   { id: 'k_ella0001', name: 'Ella', age: 10, interests: ['Swimming', 'STEM', 'Nope'] },
@@ -39,7 +39,7 @@ ok(fitsKid(swim, { age: null, interests: [] }), 'no age, no interests → everyt
 ok(ageFits({ ageMin: null, ageMax: null }, 4) && ageFits({ ageMin: 4, ageMax: null }, 17) && !ageFits({ ageMin: 4, ageMax: 6 }, 7), 'age edges');
 
 // "Ella likes" labels: only categories the parent named.
-ok(CATEGORY_NAMES.every((c) => [...namedCategories({ interests: [c] })].join() === c), 'every chip names exactly its category');
+ok(INTEREST_NAMES.every((c) => [...namedCategories({ interests: [c] })].join() === c), 'every chip names exactly its category');
 ok([...namedCategories({ interests: ['Music & Dance', 'Dance & Movement'] })].join() === 'Music,Dance', 'old labels, no duplicates');
 ok(!namedCategories({ age: 4, interests: ['Arts'] } as any).has('Early Childhood'), 'auto Early Childhood never labeled "likes"');
 ok(namedCategories({ interests: ['Early Childhood'] }).has('Early Childhood'), 'picked Early Childhood is labeled');

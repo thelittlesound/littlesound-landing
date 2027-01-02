@@ -12,6 +12,7 @@ import { browsableKids } from '@/lib/kid-match';
 import { signupOpenings } from '@/lib/plus';
 import { getSignupCatalog } from '@/lib/plus-server';
 import { closedUserIds } from '@/lib/account-server';
+import { keepPrivate } from '@/lib/community';
 
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -44,6 +45,7 @@ interface SavedRow {
   activity_id: string;
   title: string | null;
   provider: string | null;
+  category: string | null;
   website: string | null;
   neighborhood: string | null;
 }
@@ -58,7 +60,7 @@ export async function GET(request: NextRequest) {
 
   const { data: savedRows, error: savedErr } = await supabaseAdmin
     .from('saved_activities')
-    .select('user_id, activity_id, title, provider, website, neighborhood');
+    .select('user_id, activity_id, title, provider, category, website, neighborhood');
   if (savedErr) {
     console.error('family-alerts saved read error:', savedErr);
     return NextResponse.json({ error: 'Could not read saved activities' }, { status: 500 });
@@ -78,10 +80,19 @@ export async function GET(request: NextRequest) {
     remindersByUser.set(r.user_id, set);
   }
 
+  // Listings an email must not name (lib/community.ts), judged by the listing as
+  // it is now and as it was saved. Not in the catalog: we can't check, so not named.
+  const catalog = await getSignupCatalog();
+  const listed = new Map(catalog.map((a) => [a.id, a]));
+  const isPrivate = (r: SavedRow) => {
+    const now = listed.get(r.activity_id);
+    return !now || keepPrivate(now) || keepPrivate(r);
+  };
+
   const savedByUser = new Map<string, CalendarActivity[]>();
   for (const r of (savedRows ?? []) as SavedRow[]) {
     const list = savedByUser.get(r.user_id) ?? [];
-    list.push({ activityId: r.activity_id, title: r.title ?? 'Activity', provider: r.provider, website: r.website, neighborhood: r.neighborhood });
+    list.push({ activityId: r.activity_id, title: r.title ?? 'Activity', provider: r.provider, website: r.website, neighborhood: r.neighborhood, private: isPrivate(r) });
     savedByUser.set(r.user_id, list);
   }
   const picksByUser = new Map<string, PickRow[]>();
@@ -124,7 +135,6 @@ export async function GET(request: NextRequest) {
   const profiles = new Map(((profileRows ?? []) as ProfileRow[]).map((p) => [p.id, p]));
 
   // Plus: listings that fit each child join that family's alert list.
-  const catalog = plusUsers.size ? await getSignupCatalog() : [];
   const fittingByUser = new Map<string, CalendarActivity[]>();
   for (const userId of plusUsers) {
     const saved = savedByUser.get(userId) ?? [];

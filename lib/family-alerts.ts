@@ -30,6 +30,14 @@ export interface Alert {
   text: string; // plain text, escaped when put in the email
 }
 
+/** What an email may say about a listing it mustn't name: no title, provider, link, label or place. */
+function privately(kind: Alert['kind'], when?: string): string {
+  if (kind === 'changed') return 'A session you added changed. Your Little Sound calendar is already updated: see it on your dashboard.';
+  if (kind === 'gone') return 'A session you added is no longer on their schedule, so we took it off your Little Sound calendar. See your dashboard for details.';
+  return `Registration opens ${when}. See your dashboard for details.`;
+}
+const PRIVATE_TITLE = 'An activity you saved';
+
 export function planFamily(opts: {
   today: string;
   saved: CalendarActivity[];
@@ -56,7 +64,7 @@ export function planFamily(opts: {
         key: `chg|${p.id}|${key}`,
         kind: 'changed',
         activity: a,
-        text: `The session you added changed. It's now ${now} (it was ${was}). Your Little Sound calendar is already updated.`,
+        text: a.private ? privately('changed') : `The session you added changed. It's now ${now} (it was ${was}). Your Little Sound calendar is already updated.`,
       });
     } else if (r.kind === 'gone') {
       updates.push({ id: p.id, kind: 'gone' });
@@ -64,7 +72,7 @@ export function planFamily(opts: {
         key: `gone|${p.id}`,
         kind: 'gone',
         activity: a,
-        text: `The session you added (${describeItem(p.item, today)}) is no longer on their schedule, so we took it off your Little Sound calendar. It's worth checking with ${a.provider || 'the provider'}.`,
+        text: a.private ? privately('gone') : `The session you added (${describeItem(p.item, today)}) is no longer on their schedule, so we took it off your Little Sound calendar. It's worth checking with ${a.provider || 'the provider'}.`,
       });
     }
   }
@@ -76,7 +84,7 @@ export function planFamily(opts: {
         kind: r.stage === 'today' ? 'reg-today' : r.stage === 'eve' ? 'reg-eve' : 'reg-soon',
         explicit: r.explicit,
         activity: a,
-        text: `Registration opens ${whenText(r.date, r.time, today)}${r.label ? ` (${r.label})` : ''}.`,
+        text: a.private ? privately('reg-soon', whenText(r.date, r.time, today)) : `Registration opens ${whenText(r.date, r.time, today)}${r.label ? ` (${r.label})` : ''}.`,
       });
     }
   }
@@ -96,7 +104,7 @@ export function buildAlertEmail(opts: {
 }): { subject: string; html: string; text: string } {
   const alerts = [...opts.alerts].sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
   const one = alerts.length === 1 ? alerts[0] : null;
-  const title = (a: Alert) => a.activity.title;
+  const title = (a: Alert) => (a.activity.private ? PRIVATE_TITLE : a.activity.title);
   const subject = one
     ? one.kind === 'reg-today'
       ? `Registration opens today: ${title(one)}`
@@ -121,8 +129,8 @@ export function buildAlertEmail(opts: {
       {
         activities: alerts.map((a) => ({
           title: title(a),
-          by: a.activity.provider || null,
-          href: a.activity.website && /^https?:\/\//i.test(a.activity.website) ? a.activity.website : null,
+          by: a.activity.private ? null : a.activity.provider || null,
+          href: !a.activity.private && a.activity.website && /^https?:\/\//i.test(a.activity.website) ? a.activity.website : null,
           text: a.text,
         })),
       },

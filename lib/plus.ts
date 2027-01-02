@@ -9,6 +9,7 @@
 import type { DateItem } from './activity-dates';
 import { fitsKid, matchesInterest, namedCategories } from './kid-match';
 import { singleGender } from './picks';
+import { keepPrivate } from './community';
 import { plusDays, weekdayOf } from './ics';
 import { formatDay, formatTime } from './activity-dates';
 
@@ -27,6 +28,8 @@ export interface SignupActivity {
   agesKnown?: boolean;
   website?: string | null;
   serves?: string | null;
+  subcategory?: string | null;
+  description?: string | null;
 }
 
 export interface SignupKid {
@@ -76,6 +79,7 @@ export function kidsFor(
     return byAge.length ? byAge : kids.map((k) => k.id);
   }
   if (a.agesKnown === false) return []; // never claim a fit we can't check
+  if (keepPrivate(a)) return []; // never suggested for a child (lib/community.ts)
   if (singleGender({ title: a.title, serves: a.serves ?? null })) return []; // we don't know who it's for
   return kids
     .filter((k) => k.age != null && fitsKid({ ageMin: a.ageMin, ageMax: a.ageMax, category: a.category, theme: a.theme ?? null }, k))

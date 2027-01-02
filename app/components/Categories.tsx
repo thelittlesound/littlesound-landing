@@ -4,13 +4,13 @@ import { useState } from 'react';
 import { LineIcon } from './LineIcon';
 import { useCatalogStats } from './useCatalogStats';
 import { CATEGORY_NAMES } from '@/lib/categories';
+import { COMMUNITY, visibleCategories } from '@/lib/community';
 
 // Home "Explore" section (approved 2026-11-19, canvas
-// https://claude.ai/artifact/9226rxPE8rPpGGU14ZbT8g): Discover's 14
+// https://claude.ai/artifact/9226rxPE8rPpGGU14ZbT8g): Discover's
 // categories, icons and tile style, with live counts from /api/stats.
 // Same order as Discover's tile row. Each tile opens Discover on that
 // category, carrying the chosen age.
-const CATEGORIES = CATEGORY_NAMES;
 
 const AGE_FILTERS = [
   { label: '2–4', key: '2-4' },
@@ -24,6 +24,7 @@ export default function Categories() {
   // Exact counts once /api/stats answers; nothing shown until then, so the
   // seed-only numbers never flash.
   const live = useCatalogStats().byCategory;
+  const categories = visibleCategories(CATEGORY_NAMES, live?.[COMMUNITY] ?? 0);
   const total = live ? Object.values(live).reduce((a, b) => a + b, 0) : 0;
 
   // Plain links, not <Link>: a full page load lets Discover take the age out
@@ -76,8 +77,8 @@ export default function Categories() {
         </div>
 
         {/* Category tiles: Discover's style */}
-        <div className="w-full grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-7 gap-2.5">
-          {CATEGORIES.map((c) => {
+        <div className={`w-full grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 ${categories.length % 7 ? '' : 'lg:grid-cols-7'} gap-2.5`}>
+          {categories.map((c) => {
             const n = live?.[c] ?? 0;
             return (
               <a

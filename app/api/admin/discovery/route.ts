@@ -35,6 +35,7 @@ export async function GET() {
         key: q.key,
         sport: q.sport.name ?? q.sport.subcategory,
         area: q.area.short,
+        community: q.sport.category === 'Community',
         lastRunAt: r?.last_run_at ?? null,
         lastStatus: r?.last_status ?? null,
         found: r?.found ?? 0,

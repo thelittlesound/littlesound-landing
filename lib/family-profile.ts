@@ -2,7 +2,7 @@
 // gets saved. Pure and client-safe (the dashboard and /api/families/profile
 // both use it, so the form and the server agree).
 
-import { CATEGORY_NAMES, normalizeInterests } from '@/lib/categories';
+import { INTEREST_NAMES, normalizeInterests } from '@/lib/categories';
 
 // Seattle neighborhoods plus the closest suburbs (2026-12-04). One list for the
 // family signup, the dashboard and the provider listing form. Issaquah and
@@ -17,8 +17,8 @@ export const NEIGHBORHOODS = [
   'West Seattle', 'White Center', 'Citywide',
 ];
 
-/** A child's interests are Discover's 14 categories (lib/categories.ts). */
-export const INTERESTS = CATEGORY_NAMES;
+/** A child's interests are Discover's categories except Community (lib/categories.ts). */
+export const INTERESTS = INTEREST_NAMES;
 
 const KID_ID_RE = /^k_[a-z0-9]{4,16}$/; // same format as lib/calendar-grid.ts
 export const MAX_KIDS = 8;

@@ -10,6 +10,7 @@ interface Query {
   key: string;
   sport: string;
   area: string;
+  community?: boolean;
   lastRunAt: string | null;
   lastStatus: string | null;
   found: number;
@@ -89,11 +90,12 @@ export default function DiscoveryPanel({ onNewSuggestions }: { onNewSuggestions:
   if (!data) return <div className={card}><p className="text-sm text-text-muted">Loading searches…</p></div>;
 
   const due = data.queries.filter((q) => q.due);
+  const communityDue = due.filter((q) => q.community);
   const ranOnce = data.queries.filter((q) => q.lastRunAt);
   const addedTotal = data.queries.reduce((n, q) => n + q.added, 0);
   const sports = [...new Set(data.queries.map((q) => q.sport))];
   const areas = [...new Set(data.queries.map((q) => q.area))];
-  const cell = (sport: string, area: string) => data.queries.find((q) => q.sport === sport && q.area === area)!;
+  const cell = (sport: string, area: string) => data.queries.find((q) => q.sport === sport && q.area === area);
 
   return (
     <div className={card}>
@@ -123,6 +125,15 @@ export default function DiscoveryPanel({ onNewSuggestions }: { onNewSuggestions:
             >
               {due.length ? `Run ${due.length} due search${due.length === 1 ? '' : 'es'}` : 'All searches are current'}
             </button>
+            {communityDue.length > 0 && communityDue.length < due.length && (
+              <button
+                onClick={() => run(communityDue.map((q) => q.key))}
+                disabled={data.tableMissing || !data.aiConfigured}
+                className="text-xs text-teal-700 underline disabled:opacity-50"
+              >
+                Run just the {communityDue.length} Community search{communityDue.length === 1 ? '' : 'es'} (about ${Math.ceil(communityDue.length * 0.15)}–{Math.ceil(communityDue.length * 0.3)})
+              </button>
+            )}
             {confirmAll ? (
               <span className="text-xs text-text-dark">
                 Re-run all {data.queries.length} now (about ${Math.round(data.queries.length * 0.15)}–{Math.round(data.queries.length * 0.3)})?{' '}
@@ -181,6 +192,7 @@ export default function DiscoveryPanel({ onNewSuggestions }: { onNewSuggestions:
                   <td className="py-1.5 pr-3 text-text-dark font-medium whitespace-nowrap">{s}</td>
                   {areas.map((a) => {
                     const q = cell(s, a);
+                    if (!q) return <td key={a} className="py-1.5 pr-3" />; // not searched here
                     return (
                       <td key={a} className="py-1.5 pr-3 align-top">
                         <button

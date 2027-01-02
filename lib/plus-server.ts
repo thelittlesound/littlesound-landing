@@ -54,6 +54,8 @@ export async function getSignupCatalog(): Promise<SignupActivity[]> {
     agesKnown: a.agesKnown !== false,
     website: a.website ?? null,
     serves: a.serves ?? null,
+    subcategory: a.subcategory ?? null,
+    description: a.description ?? null,
   }));
 }
 

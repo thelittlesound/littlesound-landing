@@ -133,6 +133,19 @@ export const KIND_DEFS: Record<string, KindDef> = {
       { key: 'teen', label: 'Teen programs', ex: 'Service and job programs for high schoolers.', re: /corps|y-we|teen/i },
     ],
   },
+  // Tags: a cultural group that mentors teens is both. No fallback: an unmatched one shows under the whole category.
+  Community: {
+    question: 'What kind?',
+    mode: 'pills',
+    tags: true,
+    kinds: [
+      { key: 'clubs', label: 'Scouts & clubs', ex: '', re: /scout|4-?h\b|camp fire|\bclubs?\b/i },
+      { key: 'mentoring', label: 'Mentoring', ex: '', re: /mentor|big brothers|big sisters/i },
+      { key: 'lead', label: 'Leadership & service', ex: '', re: /leader|service|volunteer|civic|council|commission|corps|ambassador|advoca/i },
+      { key: 'culture', label: 'Culture & identity', ex: '', re: /cultur|identity|heritage|affinity|lgbt|queer|bipoc|\bblack\b|latin[oaex]|hispanic|native|indigenous|asian|filipin|african|jewish|muslim/i },
+      { key: 'teen', label: 'Teen spaces', ex: '', re: /teen (center|space|life|program|night|late|drop)|youth center|drop-?in/i },
+    ],
+  },
   'Early Childhood': {
     question: 'What kind?',
     mode: 'tiles',

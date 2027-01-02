@@ -2,7 +2,7 @@
 // suggestions are ready to add in one click, and why the others need a look.
 // Pure: safe to test, used by app/admin/SuggestionsInbox.tsx.
 
-import { DISCOVERY_AREAS } from '@/lib/discovery-logic';
+import { CITY_AREA, DISCOVERY_AREAS } from '@/lib/discovery-logic';
 import { AREA_CENTERS, isRegion } from '@/lib/search';
 
 export type Reason = 'location' | 'outside' | 'ages' | 'restricted';
@@ -22,7 +22,7 @@ export function inOurArea(neighborhood: string): boolean {
 
 export const OTHER_AREA = 'From provider sites';
 /** Pill order: the discovery areas as listed, then the date agent's finds. */
-export const AREA_ORDER = [...Array.from(new Set(DISCOVERY_AREAS.map((a) => a.short))), OTHER_AREA];
+export const AREA_ORDER = [...Array.from(new Set(DISCOVERY_AREAS.map((a) => a.short))), CITY_AREA.short, OTHER_AREA];
 
 export interface InboxSuggestion {
   found_on?: string | null;
@@ -39,7 +39,7 @@ export interface InboxSuggestion {
 export function suggestionArea(foundOn: string | null | undefined): string {
   if (!foundOn?.startsWith('search:')) return OTHER_AREA;
   const key = foundOn.slice('search:'.length).split('|')[1];
-  return DISCOVERY_AREAS.find((a) => a.key === key)?.short ?? OTHER_AREA;
+  return [...DISCOVERY_AREAS, CITY_AREA].find((a) => a.key === key)?.short ?? OTHER_AREA;
 }
 
 // Their own site says it's only for a school's students or a club's members.

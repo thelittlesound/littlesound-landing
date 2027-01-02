@@ -2,12 +2,12 @@
 // chosen for them in the family profile. Pure and client-safe (Discover and
 // the dashboard both use it).
 
-import { CATEGORY_NAMES, normalizeInterests } from '@/lib/categories';
+import { INTEREST_NAMES, normalizeInterests } from '@/lib/categories';
 
 const KID_ID_RE = /^k_[a-z0-9]{4,16}$/; // same format as lib/calendar-grid.ts
 
-/** Every child interest is one of Discover's categories (lib/categories.ts). */
-export const INTERESTS = CATEGORY_NAMES;
+/** Every child interest is one of Discover's categories except Community (lib/categories.ts). */
+export const INTERESTS = INTEREST_NAMES;
 
 export interface MatchKid {
   id: string;

@@ -11,6 +11,7 @@ import { occurrences } from '@/lib/calendar-grid';
 import { plusDays, weekdayOf } from '@/lib/ics';
 import { categoriesFor, ageFits, matchesInterest } from '@/lib/kid-match';
 import { campWhens } from '@/lib/camps';
+import { keepPrivate } from '@/lib/community';
 
 export const SUMMER_WEEKS = 10;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -82,6 +83,8 @@ export interface CatalogItem {
   website: string;
   /** Camps: what it's about (a Discover category or "All-around"). */
   theme?: string | null;
+  serves?: string | null;
+  description?: string | null;
 }
 
 /**
@@ -159,6 +162,7 @@ export function summerIdeas(opts: {
     const savedFor = saved.has(a.id) ? saved.get(a.id) : undefined;
     const isSaved = savedFor !== undefined;
     if (savedFor && savedFor !== kid.id) continue; // saved for a sibling
+    if (!isSaved && keepPrivate(a)) continue; // never suggested for a child (lib/community.ts)
     if (isAddOnCare(a)) continue; // add-on care doesn't fill a week
     if (!isSummerProgram(a) && !isSaved) continue;
     if (!ageFits(a, kid.age)) continue;

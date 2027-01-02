@@ -6,6 +6,7 @@
 // Pure: Discover calls it; tests/picks.test.ts covers it.
 import { categoriesFor, matchesInterest, type MatchKid } from './kid-match';
 import { closeness, type Place } from './search';
+import { keepPrivate } from './community';
 
 export type Goal = 'team' | 'new' | 'camp';
 export const GOALS: { key: Goal; label: string }[] = [
@@ -28,6 +29,8 @@ export interface PickInput {
   price?: number | null;
   theme?: string | null;
   serves?: string | null;
+  subcategory?: string | null;
+  description?: string | null;
 }
 export interface KidPick<A extends PickInput = PickInput> {
   a: A;
@@ -78,7 +81,8 @@ export function picksFor<A extends PickInput>(
   const cats = categoriesFor(kid as MatchKid);
 
   const fitsAge = list.filter((a) => ageOk(a, age) && (!place || closeness(a.neighborhood, place).tier !== 3));
-  const usable = fitsAge.filter((a) => !singleGender(a));
+  // Groups for a particular community are never picked for a child (lib/community.ts).
+  const usable = fitsAge.filter((a) => !singleGender(a) && !keepPrivate(a));
   const scored = usable
     .filter((a) => fitsGoal(a, goal, cats))
     .map((a, i) => {

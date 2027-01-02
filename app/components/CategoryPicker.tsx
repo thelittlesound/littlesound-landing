@@ -3,7 +3,7 @@
 import { LineIcon } from './LineIcon';
 import { CATEGORY_NAMES } from '@/lib/categories';
 
-// Provider forms: pick one of Discover's 14 (approved 2026-11-20, canvas
+// Provider forms: pick one of Discover's categories (approved 2026-11-20, canvas
 // https://claude.ai/artifact/95ChP6iycRLC8Mwdt9RxoE). Two columns on phones.
 export default function CategoryPicker({ label, value, onChange, error, hint }: {
   label: string;

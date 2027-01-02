@@ -140,6 +140,8 @@ export interface CalendarActivity {
   provider: string | null;
   website: string | null;
   neighborhood: string | null;
+  /** Emails must not name it (lib/community.ts). */
+  private?: boolean;
 }
 
 function details(a: CalendarActivity, extra?: string | null): string {

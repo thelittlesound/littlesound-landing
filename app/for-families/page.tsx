@@ -6,6 +6,7 @@ import CTA from '../components/CTA';
 import { useCatalogStats } from '../components/useCatalogStats';
 import { IconChip, LineIcon } from '../components/LineIcon';
 import { CATEGORY_NAMES } from '@/lib/categories';
+import { COMMUNITY, COMMUNITY_MIN, visibleCategories } from '@/lib/community';
 
 const BENEFITS = [
   {
@@ -193,9 +194,9 @@ export default function ForFamilies() {
             </p>
           </div>
 
-          {/* Discover's 14 tiles with live counts (2026-11-20): each opens exactly what it says. */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-7 gap-2.5 mb-10">
-            {CATEGORY_NAMES.map((c) => {
+          {/* Discover's tiles with live counts (2026-11-20): each opens exactly what it says. */}
+          <div className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 ${(stats.byCategory?.[COMMUNITY] ?? 0) >= COMMUNITY_MIN ? '' : 'lg:grid-cols-7'} gap-2.5 mb-10`}>
+            {visibleCategories(CATEGORY_NAMES, stats.byCategory?.[COMMUNITY] ?? 0).map((c) => {
               const n = stats.byCategory?.[c] ?? 0;
               return (
                 <Link

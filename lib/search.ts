@@ -28,6 +28,8 @@ export interface SearchQuery {
   kidId?: string;
   free?: boolean;
   under?: number;
+  /** The words that pointed at the category (Discover searches them as text while Community is hidden). */
+  words?: string;
   /** Words we didn't recognize: searched as plain text. */
   text?: string;
 }
@@ -210,6 +212,11 @@ export const ACTIVITY_WORDS: [label: string, cat: string, kind: string | null, r
   ['Languages', 'Language', null, /\b(language|languages|immersion)\b/],
   ['STEM', 'STEM', null, /\b(stem|steam|coding|robotics?|lego|science|engineering|chess|minecraft)\b/],
   ['Cooking', 'Cooking', null, /\b(cooking|baking|chef|culinary)\b/],
+  ['Scouts & clubs', 'Community', 'clubs', /\b(scouts?|scouting|4.?h club)\b/],
+  ['Mentoring', 'Community', 'mentoring', /\b(mentors?|mentoring|mentorship)\b/],
+  ['Leadership & service', 'Community', 'lead', /\b(leadership|volunteer(ing)?|youth council|community service)\b/],
+  ['Culture & identity', 'Community', 'culture', /\b(lgbtq?\w*|queer|affinity groups?|cultural groups?)\b/],
+  ['Teen spaces', 'Community', 'teen', /\bteen (center|space|night)s?\b/],
   ['Tutoring', 'Academic', null, /\b(tutor|tutoring|math|reading|homework)\b/],
 ];
 
@@ -280,6 +287,7 @@ export function parse(text: string, kids: { id: string; name: string }[] = []): 
     out.kind = act[2];
     out.theme = 'All';
     out.act = act[0];
+    if (act[1] === 'Community') out.words = t.match(act[3])?.[0].trim();
   }
 
   const understood = out.kidId || out.place || out.age != null || out.free || out.under || out.cat;

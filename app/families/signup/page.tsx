@@ -4,12 +4,12 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LineIcon } from '@/app/components/LineIcon';
-import { CATEGORY_NAMES } from '@/lib/categories';
+import { INTEREST_NAMES } from '@/lib/categories';
 import { NEIGHBORHOODS } from '@/lib/family-profile';
 
 
-// Discover's 14 categories (lib/categories.ts, 2026-11-20).
-const INTERESTS = CATEGORY_NAMES;
+// Discover's categories except Community (lib/categories.ts).
+const INTERESTS = INTEREST_NAMES;
 
 const STEPS = ['Your account', 'Your family'];
 

@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs';
 let pass = 0, fail = 0;
 const ok = (c: boolean, m: string) => { if (c) pass++; else { fail++; console.log('FAIL:', m); } };
 
-ok(CATEGORY_NAMES.length === 14 && new Set(CATEGORY_NAMES).size === 14, '14 distinct categories');
+ok(CATEGORY_NAMES.length === 15 && new Set(CATEGORY_NAMES).size === 15, '15 distinct categories');
 const iconSrc = readFileSync(`${process.env.LS_ROOT}/app/components/LineIcon.tsx`, 'utf8');
 ok(CATEGORY_NAMES.every((c) => iconSrc.includes(`"${c}": '`)), 'every category has a line icon');
-ok(Object.values(OLD_LABELS).every((v) => v.length && v.every((c) => CATEGORY_NAMES.includes(c))), 'every old label maps into the 14');
+ok(Object.values(OLD_LABELS).every((v) => v.length && v.every((c) => CATEGORY_NAMES.includes(c))), 'every old label maps into today\'s list');
 
 ok(normalizeCategory('Martial Arts') === 'Martial Arts', 'today\'s name kept');
 ok(normalizeCategory('Swim & Aquatics') === 'Swimming' && normalizeCategory('Music & Dance') === 'Music', 'old labels → first subject');

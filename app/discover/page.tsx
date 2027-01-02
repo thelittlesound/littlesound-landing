@@ -19,6 +19,7 @@ import SearchBox from './SearchBox';
 import LegalStrip from '../components/LegalStrip';
 import { CATEGORY_NAMES, CATEGORY_TINTS } from '@/lib/categories';
 import { ICONS } from '@/app/components/LineIcon';
+import { COMMUNITY, COMMUNITY_MIN, keepPrivate, visibleCategories } from '@/lib/community';
 
 type Activity = Omit<typeof staticActivities[0], 'price' | 'level' | 'serves' | 'theme' | 'subcategory'> & {
   /** null when the provider doesn't post a fee. */
@@ -61,6 +62,7 @@ const CATEGORY_LINES: Record<string, string> = {
   STEM: 'Coding, robotics, science and chess.',
   Cooking: 'Cooking and baking classes and camps.',
   Academic: 'Tutoring and enrichment.',
+  Community: 'Youth groups, mentoring, leadership and places to belong.',
 };
 
 const AGE_GROUPS = [
@@ -326,6 +328,9 @@ export default function Discover() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingQuery, kids]);
 
+  const communityCount = useMemo(() => activities.filter((a) => a.category === COMMUNITY).length, [activities]);
+  const communityOpen = communityCount >= COMMUNITY_MIN;
+
   function chooseCategory(c: string) {
     setCategory(c);
     setKind(null);
@@ -356,7 +361,9 @@ export default function Discover() {
     } catch {}
   }, [forKidId, ageGroup]);
 
-  function applySearch(q: SearchQuery) {
+  function applySearch(asked: SearchQuery) {
+    // Community's tile isn't out yet: search the words instead of opening a nearly empty category.
+    const q = asked.cat === COMMUNITY && !communityOpen ? { ...asked, cat: undefined, text: asked.words } : asked;
     if (q.cat) {
       setCategory(q.cat);
       setKind(q.kind ?? null);
@@ -421,6 +428,9 @@ export default function Discover() {
     (!under || (a.price != null && a.price <= under)) &&
     textFits(a) &&
     (allowFar || closeness(a.neighborhood, place).tier !== 3) &&
+    // The "All" view for one child is a set of suggestions: groups for a
+    // particular community are left out (lib/community.ts). They're in their tile and in search.
+    (ignoreInterests || !forKid || category !== 'All' || !!text || !keepPrivate(a)) &&
     // A child's interests only narrow the "All" view.
     (ignoreInterests || !forKid || category !== 'All' || !useInterests || !!text || fitsKid(a, forKid, true));
 
@@ -618,8 +628,10 @@ export default function Discover() {
   const pickedKind = kind && category !== 'All' ? kindLabel(category, kind) : null;
   // "Ella likes" tiles: only categories the parent named for this child.
   const liked = forKid ? namedCategories(forKid) : new Set<string>();
-  const likedTiles = CATEGORIES.filter((c) => liked.has(c.name));
-  const otherTiles = likedTiles.length ? CATEGORIES.filter((c) => !liked.has(c.name)) : CATEGORIES;
+  const shown = visibleCategories(CATEGORY_NAMES, communityCount, category);
+  const tiles = CATEGORIES.filter((c) => shown.includes(c.name));
+  const likedTiles = tiles.filter((c) => liked.has(c.name));
+  const otherTiles = likedTiles.length ? tiles.filter((c) => !liked.has(c.name)) : tiles;
   const categoryTile = (c: (typeof CATEGORIES)[number], isLiked: boolean) => {
     const on = category === c.name;
     const n = counts[c.name] ?? 0;
@@ -930,7 +942,7 @@ export default function Discover() {
                 )}
                 <div className="flex flex-col gap-1 pt-4">
                   <h2 className="font-display text-[clamp(24px,2.6vw,28px)] font-light text-text-dark">Everything for {forKid.name}</h2>
-                  <p className="text-[14px] text-text-mid">{`Every program that fits ${forKid.name}’s age${forKid.interests.length > 0 && useInterests ? ' and interests' : ''}${place ? `, closest to ${place.area} first` : ''}.`}</p>
+                  <p className="text-[14px] text-text-mid">{`Programs that fit ${forKid.name}’s age${forKid.interests.length > 0 && useInterests ? ' and interests' : ''}${place ? `, closest to ${place.area} first` : ''}.`}</p>
                 </div>
               </section>
             )

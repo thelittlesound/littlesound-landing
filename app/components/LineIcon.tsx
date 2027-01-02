@@ -39,6 +39,7 @@ export const ICONS: Record<string, string> = {
   "STEM": 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9',
   "Cooking": 'M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 10h20M9 6.5c0-1 1-1 1-2.5M14 6.5c0-1 1-1 1-2.5',
   "Academic": 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7',
+  "Community": 'M12 3a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5M5.5 9a2 2 0 1 0 0 4a2 2 0 1 0 0-4M18.5 9a2 2 0 1 0 0 4a2 2 0 1 0 0-4M7.5 20c0-4.5 1.8-8 4.5-8s4.5 3.5 4.5 8zM7.5 15.5c-3.5-.6-5.5 1.2-5.5 4.5h5.5M16.5 15.5c3.5-.6 5.5 1.2 5.5 4.5h-5.5',
 };
 
 export type IconName = keyof typeof ICONS;

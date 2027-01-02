@@ -1,18 +1,21 @@
 // The one category list (2026-11-20, canvas
-// https://claude.ai/artifact/95ChP6iycRLC8Mwdt9RxoE): Discover's 14
-// categories, biggest first. Discover's tiles, the home and /for-families
+// https://claude.ai/artifact/95ChP6iycRLC8Mwdt9RxoE): Discover's
+// categories, biggest first (Community added 2027-01-01, lib/community.ts). Discover's tiles, the home and /for-families
 // rows, the provider forms and each child's interests all use these names.
 // Pure and client-safe.
 
 export const CATEGORY_NAMES = [
   'Sports', 'Camps', 'Swimming', 'Arts', 'Martial Arts', 'Music', 'Outdoor',
-  'Theater', 'Dance', 'Early Childhood', 'Language', 'STEM', 'Cooking', 'Academic',
+  'Theater', 'Dance', 'Early Childhood', 'Language', 'STEM', 'Cooking', 'Academic', 'Community',
 ];
+
+/** What a parent can pick as a child's interests: every category but Community, which is never matched to a child. */
+export const INTEREST_NAMES = CATEGORY_NAMES.filter((c) => c !== 'Community');
 
 /** Soft tile colors behind each category's line icon (Discover cards, dashboard groups). */
 export const CATEGORY_TINTS: Record<string, string> = {
   Sports: '#E3EFE6', Camps: '#E8EFE4', Swimming: '#E4ECF3', Arts: '#EFE6F0', 'Martial Arts': '#EAE7F0', Music: '#F3EBDD', Outdoor: '#E3EFE6',
-  Theater: '#F3E7DC', Dance: '#F3E4E4', 'Early Childhood': '#F2EFD9', Language: '#E0F0E9', STEM: '#E1EEF3', Cooking: '#F5E8D6', Academic: '#E5E8F3',
+  Theater: '#F3E7DC', Dance: '#F3E4E4', 'Early Childhood': '#F2EFD9', Language: '#E0F0E9', STEM: '#E1EEF3', Cooking: '#F5E8D6', Academic: '#E5E8F3', Community: '#F4E6DF',
 };
 
 /**
@@ -44,10 +47,10 @@ export function normalizeInterests(raw: unknown): string[] {
   const got = new Set<string>();
   for (const x of raw) {
     if (typeof x !== 'string') continue;
-    if (isCategory(x)) got.add(x);
+    if (INTEREST_NAMES.includes(x)) got.add(x);
     else for (const c of OLD_LABELS[x] ?? []) got.add(c);
   }
-  return CATEGORY_NAMES.filter((c) => got.has(c));
+  return INTEREST_NAMES.filter((c) => got.has(c));
 }
 
 /**

@@ -17,7 +17,7 @@ const MAX_PER_PAGE_CHARS = 18_000; // when several pages are sent together
 
 export const DISCOVER_CATEGORIES = [
   'Camps', 'Sports', 'Swimming', 'Arts', 'Outdoor', 'STEM', 'Music', 'Dance', 'Cooking',
-  'Language', 'Martial Arts', 'Early Childhood', 'Theater', 'Academic',
+  'Language', 'Martial Arts', 'Early Childhood', 'Theater', 'Academic', 'Community',
 ];
 
 const ITEM_SCHEMA = {
@@ -69,7 +69,7 @@ const TOOL = {
           type: 'object',
           properties: {
             title: { type: 'string' },
-            category: { type: ['string', 'null'], enum: [...DISCOVER_CATEGORIES, null] },
+            category: { type: ['string', 'null'], enum: [...DISCOVER_CATEGORIES, null], description: 'Community = scouts and youth clubs, mentoring, leadership and service, cultural, identity or affinity groups, teen centers. Use a subject (Arts, Sports…) when the program mainly teaches one.' },
             subcategory: { type: ['string', 'null'] },
             age_min: { type: ['integer', 'null'] },
             age_max: { type: ['integer', 'null'] },

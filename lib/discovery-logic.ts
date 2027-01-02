@@ -28,6 +28,8 @@ export interface DiscoverySport {
   subcategory: string;
   /** Short name for the Agent tab (defaults to the subcategory). */
   name?: string;
+  /** Only these areas (area keys). Groups that serve the whole city are searched once, not twelve times. */
+  areas?: string[];
 }
 
 // West Seattle and its neighbors first (decided 2026-11-16; Burien and South
@@ -50,6 +52,15 @@ export const DISCOVERY_AREAS: DiscoveryArea[] = [
   { key: 'kirkland', short: 'Kirkland', label: 'Kirkland, on the Eastside across Lake Washington', zips: ['98033', '98034'], neighborhood: 'Kirkland', nearby: EASTSIDE },
   { key: 'redmond', short: 'Redmond', label: 'Redmond, on the Eastside', zips: ['98052', '98053'], neighborhood: 'Redmond', nearby: EASTSIDE },
 ];
+
+// Community groups (2027-01-01) mostly serve all of Seattle, so they get a
+// city-wide search plus one each for the south end, north end and Eastside.
+// Its neighborhood is never a real answer, so nothing is taken for "the area we searched".
+export const CITY_AREA: DiscoveryArea = {
+  key: 'seattle', short: 'All Seattle', label: 'the city of Seattle (Central District, Capitol Hill, Rainier Valley, Beacon Hill, downtown and every other neighborhood)',
+  zips: ['98118', '98122', '98144', '98102', '98104', '98125'], neighborhood: 'Seattle', nearby: 'White Center, Burien, Shoreline, Bellevue',
+};
+const COMMUNITY_AREAS = ['seattle', 'burien', 'shoreline', 'bellevue'];
 
 export const DISCOVERY_SPORTS: DiscoverySport[] = [
   { key: 'soccer', label: 'youth soccer clubs and leagues', category: 'Sports', subcategory: 'Soccer' },
@@ -81,6 +92,12 @@ export const DISCOVERY_SPORTS: DiscoverySport[] = [
   { key: 'cooking', name: 'Cooking', label: 'kids cooking and baking classes and camps', category: 'Cooking', subcategory: 'Classes & Workshops' },
   { key: 'outdoor', name: 'Outdoor & nature', label: 'kids nature, outdoor education, environmental and gardening programs', category: 'Outdoor', subcategory: 'Nature & Forest' },
   { key: 'tutoring', name: 'Tutoring', label: 'tutoring, learning centers and academic enrichment classes for kids', category: 'Academic', subcategory: 'Tutoring & Enrichment' },
+  { key: 'community-clubs', name: 'Scouts & clubs', label: 'scouting groups and youth clubs (Scouts, Girl Scouts, Camp Fire, 4-H, youth clubs)', category: 'Community', subcategory: 'Scouts & Clubs', areas: COMMUNITY_AREAS },
+  { key: 'community-mentoring', name: 'Mentoring', label: 'youth mentoring programs a family can sign a child up for', category: 'Community', subcategory: 'Mentoring', areas: COMMUNITY_AREAS },
+  { key: 'community-leadership', name: 'Leadership & service', label: 'youth leadership programs, youth councils and volunteer or service programs for kids and teens', category: 'Community', subcategory: 'Leadership & Service', areas: COMMUNITY_AREAS },
+  { key: 'community-culture', name: 'Cultural groups', label: 'cultural youth programs run by community organizations (Black, Latino, Native, Asian, Pacific Islander, African and other cultural communities)', category: 'Community', subcategory: 'Culture & Identity', areas: COMMUNITY_AREAS },
+  { key: 'community-lgbtq', name: 'LGBTQ+ youth', label: 'LGBTQ+ youth groups and programs for LGBTQ+ families with kids', category: 'Community', subcategory: 'Culture & Identity', areas: COMMUNITY_AREAS },
+  { key: 'community-teen', name: 'Teen spaces', label: 'teen centers and ongoing drop-in programs for teens', category: 'Community', subcategory: 'Teen Spaces', areas: COMMUNITY_AREAS },
 ];
 
 export interface DiscoveryQuery {
@@ -91,7 +108,9 @@ export interface DiscoveryQuery {
 
 export function allQueries(): DiscoveryQuery[] {
   const out: DiscoveryQuery[] = [];
-  for (const area of DISCOVERY_AREAS) for (const sport of DISCOVERY_SPORTS) out.push({ key: `${sport.key}|${area.key}`, sport, area });
+  for (const area of [CITY_AREA, ...DISCOVERY_AREAS])
+    for (const sport of DISCOVERY_SPORTS)
+      if (sport.areas ? sport.areas.includes(area.key) : area !== CITY_AREA) out.push({ key: `${sport.key}|${area.key}`, sport, area });
   return out;
 }
 
@@ -287,6 +306,8 @@ export function cleanClub(raw: unknown, area: DiscoveryArea, today = new Date().
   }
   let ageMin = age(r.age_min);
   let ageMax = age(r.age_max);
+  // "Ages 10–22": we list it for kids, so it reads as 10 and up.
+  if (ageMin != null && typeof r.age_max === 'number' && r.age_max > 18) ageMax = 18;
   if (ageMin != null && ageMax != null && ageMin > ageMax) [ageMin, ageMax] = [ageMax, ageMin];
   // No numbers: their words ("kids and teens", "all ages") with a fixed range behind them.
   let agesNote: string | null = null;
@@ -325,4 +346,34 @@ export function isNew(c: Pick<FoundClub, 'organization' | 'website'>, known: Kno
   if (k && known.sites.has(k)) return false;
   const n = normName(c.organization);
   return !(n && known.names.has(n));
+}
+
+export interface KnownProgram {
+  business: string | null;
+  title: string | null;
+  website: string | null;
+}
+
+const GENERIC = new Set(['youth', 'teen', 'kid', 'child', 'children', 'program', 'group', 'the', 'and', 'for', 'of', 'in', 'at', 'seattle', 'age', 'school', 'high', 'middle']);
+const words = (s: string | null) =>
+  new Set((s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').map((w) => w.replace(/s$/, '')).filter((w) => w.length > 1 && !GENERIC.has(w) && !/^\d+$/.test(w)));
+/** How many community programs one organization can have. */
+export const MAX_PER_ORG = 4;
+
+/**
+ * Community searches: an organization we already list for something else (the
+ * city, a Y) can still have a teen center or youth council. New unless it has
+ * a program with much the same name, or plenty here already.
+ */
+export function isNewCommunity(c: Pick<FoundClub, 'organization' | 'website' | 'title'>, listed: KnownProgram[], community: KnownProgram[]): boolean {
+  const k = siteKey(c.website);
+  const n = normName(c.organization);
+  const mine = (r: KnownProgram) => (!!k && siteKey(r.website) === k) || (!!n && normName(r.business) === n);
+  if (community.filter(mine).length >= MAX_PER_ORG) return false;
+  const t = words(c.title);
+  return ![...listed, ...community].filter(mine).some((r) => {
+    const o = words(r.title);
+    const shared = Array.from(t).filter((w) => o.has(w)).length;
+    return !t.size || !o.size || shared / Math.min(t.size, o.size) >= 0.5;
+  });
 }
