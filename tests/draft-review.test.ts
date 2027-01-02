@@ -1,5 +1,5 @@
 import { decide, describeItem } from '@/lib/date-agent-logic';
-import { dateInQuote, lookReason, seasonTied, yearDoubtful, yearProven, yearSettled } from '@/lib/draft-review';
+import { dateInQuote, lookReason, safeDates, seasonTied, yearDoubtful, yearProven, yearSettled } from '@/lib/draft-review';
 import { allRows } from '@/lib/all-rows';
 
 let pass = 0, fail = 0;
@@ -48,6 +48,14 @@ ok(decide({ ...base, yearInferred: [false], items: [it({ start_date: '2027-06-05
 ok(decide({ ...base, items: [it({ label: 'Spring games', days_of_week: ['SA'], source_excerpt: 'Saturdays' })] }).action === 'review', 'undated season class waits');
 ok(decide({ ...base, current: base.items }).action === 'noop' && decide({ ...base, current: base.items, autoPublish: false }).action === 'noop', 'unchanged stays unchanged');
 ok(decide({ ...base, items: [], yearInferred: [], verified: [] }).action === 'none', 'nothing found');
+
+// Dates of a suggested listing going live
+const n = (...items: any[]) => safeDates(items, '2027-01-01').length;
+ok(n(week('2027-07-07', '2027-07-11', 'July 7th – July 11th'), week('2027-07-14', '2027-07-18', 'July 14th – July 18th')) === 0, 'camps from a past summer are left off');
+ok(n(week('2027-12-28', '2027-12-30', 'December 28-30')) === 0, 'a break that just ended is not next year\'s');
+ok(n(week('2027-01-15', '2027-01-15', 'Jan 15 at 10:00 am')) === 1, 'soon, no year: shown');
+ok(n(...weeks, short) === 4, 'a settled page keeps every week');
+ok(n(it({ label: 'Summer Camp', days_of_week: ['MO'] }), it({ label: 'Judo', days_of_week: ['MO'] })) === 1, 'undated summer class is left off');
 
 // Sorting
 const d = (reason: string, warnings: string[] = [reason.replace('The AI flagged: ', '')], items = base.items) => ({ items, warnings, reason });

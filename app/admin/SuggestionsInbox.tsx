@@ -9,6 +9,7 @@
 import { useMemo, useState } from 'react';
 import { type DateItem } from '@/lib/activity-dates';
 import { describeItem } from '@/lib/date-agent-logic';
+import { CATEGORY_NAMES } from '@/lib/categories';
 import { NEIGHBORHOOD_CHOICES } from '@/lib/discovery-logic';
 import { AREA_ORDER, REASONS, REASON_LABEL, agesText, reviewReasons, suggestionArea, type Reason } from '@/lib/review-inbox';
 
@@ -43,7 +44,7 @@ export interface Suggestion {
   reviewed_at?: string | null;
 }
 
-type Edit = { neighborhood?: string; age_min?: string; age_max?: string };
+type Edit = { category?: string; neighborhood?: string; age_min?: string; age_max?: string };
 const SHOW_READY = 30;
 
 const btnPrimary = 'bg-teal-800 text-white rounded-full px-5 min-h-[44px] text-sm font-semibold hover:bg-teal-700 disabled:opacity-50';
@@ -101,7 +102,8 @@ export default function SuggestionsInbox({
   const ready = inArea.filter((r) => !r.held && r.reasons.length === 0);
   const look = inArea.filter((r) => !r.held && r.reasons.length > 0);
   const held = inArea.filter((r) => r.held);
-  const ticked = ready.filter((r) => !skip.has(r.s.id));
+  const needsCategory = (s: Suggestion) => !s.category && !edits[s.id]?.category;
+  const ticked = ready.filter((r) => !skip.has(r.s.id) && !needsCategory(r.s));
   const busy = !!acting || !!bulk || !!looking;
 
   // The second look (lib/second-look.ts): one step per call, up to two per
@@ -204,7 +206,7 @@ export default function SuggestionsInbox({
       while (!signedOut && next < ids.length) {
         const id = ids[next++];
         try {
-          const r = await post(id, action);
+          const r = await post(id, action, action === 'add');
           if (r.status === 401) signedOut = true;
           else if (r.ok) ok += 1;
           else if (r.status !== 409) failed += 1; // 409 = already handled
@@ -396,7 +398,25 @@ export default function SuggestionsInbox({
                             .join(' · ')}
                         </div>
                       </td>
-                      <td className="py-3 px-2">{kind(s)}</td>
+                      <td className="py-3 px-2">
+                        {s.category ? kind(s) : (
+                          <div className="flex flex-col items-start gap-1">
+                            <select
+                              value={edits[s.id]?.category ?? ''}
+                              onChange={(e) => setEdit(s.id, 'category', e.target.value)}
+                              disabled={busy}
+                              aria-label={`Category for ${s.title}`}
+                              className="rounded-[10px] border border-warning bg-warning-light px-2 min-h-[44px] text-sm text-text-dark"
+                            >
+                              <option value="">Pick a category</option>
+                              {CATEGORY_NAMES.map((c) => <option key={c} value={c}>{c}</option>)}
+                            </select>
+                            <button type="button" disabled={busy} onClick={() => act(s.id, 'dismiss', 'Dismissed')} className="min-h-[44px] text-sm text-text-mid underline">
+                              Or dismiss it
+                            </button>
+                          </div>
+                        )}
+                      </td>
                       <td className="py-3 px-2">{s.neighborhood}</td>
                       <td className="py-3 px-2">{agesOf(s)}</td>
                       <td className={`py-3 px-2 ${cost(s) ? '' : 'text-text-mid'}`}>{cost(s) ?? 'Fees on their site'}</td>

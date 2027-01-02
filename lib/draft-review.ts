@@ -60,6 +60,21 @@ const SEASON =
 export const seasonTied = (i: Item) =>
   i.kind === 'session' && !i.start_date && !i.end_date && SEASON.test(`${i.label ?? ''} ${i.source_excerpt ?? ''}`);
 
+/** Without a year on the page, a date this close is taken as the coming one. */
+const SOON_DAYS = 90;
+/**
+ * The dates of a suggested listing that are safe to show when it goes live:
+ * the year is settled, or the date is soon and nothing argues against it, and
+ * no undated class is tied to a season. The rest are left off (the date agent
+ * reads the site again later), never shown a year out.
+ */
+export function safeDates<T extends Item>(items: T[], today: string): T[] {
+  const unproven = items.filter((i) => !yearProven(i));
+  const settled = yearSettled(items, unproven);
+  const soon = new Date(Date.parse(`${today}T00:00:00Z`) + SOON_DAYS * 86_400_000).toISOString().slice(0, 10);
+  return items.filter((i) => !seasonTied(i) && (settled || yearProven(i) || (!yearDoubtful(i) && (i.start_date ?? i.end_date ?? '') <= soon)));
+}
+
 // ── Sorting the inbox ────────────────────────────────────────────────────────
 
 export const LOOK_GROUPS = [

@@ -33,6 +33,7 @@ export async function settle(s: Record<string, any>): Promise<Settled> {
   if (s.status !== 'pending') return { action: 'person' };
   const t = triage(s as any, seattleToday());
   if (t.action === 'add') {
+    if (t.neighborhood) await updateSuggestion(s.id, { neighborhood: t.neighborhood }); // so the admin list shows the same place
     const r = await addSuggestion(t.neighborhood ? { ...s, neighborhood: t.neighborhood } : s, { reviewer: AUTO_REVIEWER, auto: true });
     return 'activityId' in r ? { action: 'add', activityId: r.activityId } : { action: 'person' }; // `in` narrows with strict off; `r.ok` doesn't
   }

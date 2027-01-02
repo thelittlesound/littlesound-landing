@@ -12,6 +12,8 @@ import { AGENT, isPast } from '@/lib/date-agent-logic';
 import { TEAM_EMAIL } from '@/lib/notify';
 import { cleanNeighborhood } from '@/lib/discovery-logic';
 import { placeListing } from '@/lib/camps';
+import { isCategory } from '@/lib/categories';
+import { safeDates } from '@/lib/draft-review';
 
 export const AUTO_REVIEWER = 'agent (automatic)';
 
@@ -60,6 +62,9 @@ export async function addSuggestion(
   if (!neighborhood) {
     return { ok: false, status: 400, error: `Set a neighborhood for "${s.title}" first: the agent couldn't confirm where it runs.` };
   }
+  const category = isCategory(e.category) ? e.category : s.category;
+  if (!category) return { ok: false, status: 400, error: `Pick a category for "${s.title}" first.` };
+  if (category !== s.category) await updateSuggestion(s.id, { category });
   if (neighborhood !== s.neighborhood || ageMin !== s.age_min || ageMax !== s.age_max || agesNote !== (s.ages_note ?? null)) {
     await updateSuggestion(s.id, { neighborhood, age_min: ageMin, age_max: ageMax, ages_note: agesNote });
   }
@@ -75,7 +80,7 @@ export async function addSuggestion(
 
   // Camps are their own category: a sailing camp found by the water search
   // goes to Camps, with "Outdoor" as its theme and when it runs as its subcategory.
-  const placed = placeListing({ category: s.category, subcategory: s.subcategory, title: s.title });
+  const placed = placeListing({ category, subcategory: s.subcategory, title: s.title });
   const row: Record<string, unknown> = {
     status: 'approved',
     provider_id: null,
@@ -123,7 +128,8 @@ export async function addSuggestion(
   }
   const activityId = `sub_${created.id}`;
 
-  const upcoming = ((s.items ?? []) as DateItem[]).filter((i) => !isPast(i, seattleToday()));
+  const today = seattleToday();
+  const upcoming = safeDates(((s.items ?? []) as DateItem[]).filter((i) => !isPast(i, today)), today);
   const checked = validateItems(upcoming);
   if ('items' in checked && checked.items.length) {
     const { error } = await supabaseAdmin.rpc('replace_activity_dates', {
