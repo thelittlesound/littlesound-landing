@@ -7,6 +7,7 @@ import ClaimsPanel from './ClaimsPanel';
 import DatesPanel from './DatesPanel';
 import AgentPanel from './AgentPanel';
 import CodesPanel from './CodesPanel';
+import FeedbackPanel from './FeedbackPanel';
 
 interface Submission {
   id: string;
@@ -49,7 +50,7 @@ export default function AdminClient({ adminEmail }: { adminEmail: string }) {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
   const [signingOut, setSigningOut] = useState(false);
-  const [view, setView] = useState<'listings' | 'claims' | 'dates' | 'agent' | 'codes'>('listings');
+  const [view, setView] = useState<'listings' | 'claims' | 'dates' | 'agent' | 'codes' | 'feedback'>('listings');
   const [claimsRefresh, setClaimsRefresh] = useState(0);
 
   const fetchSubmissions = useCallback(async () => {
@@ -153,8 +154,8 @@ export default function AdminClient({ adminEmail }: { adminEmail: string }) {
       </header>
 
       {/* View switch: listing submissions · ownership claims · activity dates */}
-      <div className="max-w-6xl mx-auto px-4 pt-6 flex gap-6 border-b border-cream-700">
-        {([['listings', 'Listings'], ['claims', 'Claims'], ['dates', 'Dates'], ['agent', 'Agent'], ['codes', 'Codes']] as const).map(([key, label]) => (
+      <div className="max-w-6xl mx-auto px-4 pt-6 flex flex-wrap gap-x-6 gap-y-2 border-b border-cream-700">
+        {([['listings', 'Listings'], ['claims', 'Claims'], ['dates', 'Dates'], ['agent', 'Agent'], ['codes', 'Codes'], ['feedback', 'Feedback']] as const).map(([key, label]) => (
           <button
             key={key}
             onClick={() => setView(key)}
@@ -167,7 +168,9 @@ export default function AdminClient({ adminEmail }: { adminEmail: string }) {
         ))}
       </div>
 
-      {view === 'codes' ? (
+      {view === 'feedback' ? (
+        <FeedbackPanel onToast={showToast} />
+      ) : view === 'codes' ? (
         <CodesPanel onToast={showToast} />
       ) : view === 'agent' ? (
         <AgentPanel onToast={showToast} />

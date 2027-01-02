@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import Nav from './components/Nav';
 import AnalyticsGuard from './components/AnalyticsGuard';
+import FeedbackButton from './components/FeedbackButton';
 import { ANALYTICS_SNIPPET } from '@/lib/analytics';
 
 export const metadata: Metadata = {
@@ -44,6 +45,7 @@ export default function RootLayout({
         <AnalyticsGuard />
         <Nav />
         {children}
+        <FeedbackButton />
       </body>
     </html>
   );
