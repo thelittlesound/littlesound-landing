@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
+import { allRows } from '@/lib/all-rows';
 import { requireAdmin } from '@/lib/admin-auth';
 import { getListingsForDates } from '@/lib/activity-dates-server';
 
@@ -15,7 +16,9 @@ export async function GET() {
 
   const [listings, { data: rows, error }] = await Promise.all([
     getListingsForDates(),
-    supabaseAdmin.from('activity_dates').select('activity_id, approved_at'),
+    allRows<{ activity_id: string; approved_at: string }>((from, to) =>
+      supabaseAdmin.from('activity_dates').select('activity_id, approved_at').order('id').range(from, to)
+    ),
   ]);
 
   const stats = new Map<string, { count: number; last: string }>();

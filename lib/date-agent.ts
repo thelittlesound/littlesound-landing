@@ -192,7 +192,7 @@ export async function checkListing(
   const current: DateItem[] = currentAll.map(({ approved_by, ...c }) => c);
   const currentHumanEdited = currentAll.some((c) => !isAgentApproval(c.approved_by));
 
-  const decision = decide({ items, yearInferred, verified, warnings: ext.warnings, current, currentHumanEdited, today });
+  const decision = decide({ items, yearInferred, verified, warnings: ext.warnings, current, currentHumanEdited, today, autoPublish: await autoPublishOn() });
 
   // ── 5. Act ─────────────────────────────────────────────────────────────────
   let status: AgentStatus;
@@ -237,6 +237,17 @@ export async function checkListing(
   const fyi = status === 'published' && ext.notes.length ? ` · Note: ${ext.notes[0]}`.slice(0, 300) : '';
   const note = suggestions ? ` · ${suggestions} new program${suggestions === 1 ? '' : 's'} suggested` : '';
   return done(status, reason + fyi + note, changeFields, suggestions);
+}
+
+/** The "publish without asking" switch in /admin → Agent. Never touched = on. Can't read it = ask first. */
+export const AUTO_PUBLISH_SWITCH = 'publish_dates';
+export async function autoPublishOn(): Promise<boolean> {
+  const { data, error } = await supabaseAdmin.from('site_switches').select('is_on').eq('name', AUTO_PUBLISH_SWITCH).maybeSingle();
+  if (error) {
+    console.error('publish switch read error:', error);
+    return false;
+  }
+  return data?.is_on !== false;
 }
 
 async function saveSuggestions(

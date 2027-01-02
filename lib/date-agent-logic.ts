@@ -2,6 +2,7 @@
 // rule is unit-testable. Safe to import from client components too.
 
 import { formatDay, formatDays, formatTime, type DateItem } from '@/lib/activity-dates';
+import { seasonTied, yearDoubtful, yearProven, yearSettled } from '@/lib/draft-review';
 
 /** Dates the agent publishes are tagged approved_by "agent" or "agent·<admin email>" (approved from the inbox). */
 export const AGENT = 'agent';
@@ -92,8 +93,9 @@ export function decide(opts: {
   current: DateItem[]; // what's live now (past-filtered)
   currentHumanEdited: boolean; // live dates were set by hand in the Dates tab
   today: string;
+  autoPublish?: boolean; // the switch in /admin → Agent; off = everything new waits for a person
 }): Decision {
-  const { items, yearInferred, verified, warnings, current, currentHumanEdited, today } = opts;
+  const { items, yearInferred, verified, warnings, current, currentHumanEdited, today, autoPublish = true } = opts;
 
   if (items.length === 0) {
     if (current.length === 0) return { action: 'none', reason: 'No upcoming dates for this listing on its site' };
@@ -117,16 +119,26 @@ export function decide(opts: {
     };
   }
 
-  const horizon = addDays(today, INFERRED_YEAR_WINDOW_DAYS);
-  const riskyYear = items.some((it, i) => yearInferred[i] && (it.start_date ?? it.end_date ?? '') > horizon);
-  if (riskyYear) {
+  // The year has to be on the page, or the weekdays have to fit only that year.
+  const unproven = items.filter((it, i) => yearInferred[i] && !yearProven(it));
+  if (!yearSettled(items, unproven)) {
+    const horizon = addDays(today, INFERRED_YEAR_WINDOW_DAYS);
+    const risky = unproven.some((it) => yearDoubtful(it) || (it.start_date ?? it.end_date ?? '') > horizon);
     return {
       action: 'review',
-      reason: 'The page doesn’t say the year for dates months away — it could be last year’s schedule',
+      reason: risky
+        ? 'The page doesn’t say the year for dates months away — it could be last year’s schedule'
+        : 'The year isn’t on the page, but these dates are coming up soon',
     };
   }
 
+  if (items.some(seasonTied)) {
+    return { action: 'review', reason: 'A class tied to a season has no dates, so families would see it as running now' };
+  }
+
   if (warnings.length > 0) return { action: 'review', reason: `The AI flagged: ${warnings[0]}` };
+
+  if (!autoPublish) return { action: 'review', reason: 'Publishing without asking is switched off' };
 
   return {
     action: 'publish',
@@ -151,7 +163,9 @@ export function describeItem(i: DateItem, today: string): string {
   const range =
     i.start_date && i.end_date && i.end_date !== i.start_date
       ? `${formatDay(i.start_date, today)} – ${formatDay(i.end_date, today)}`
-      : formatDay((i.start_date ?? i.end_date)!, today);
+      : i.start_date
+      ? formatDay(i.start_date, today)
+      : `until ${formatDay(i.end_date!, today)}`;
   return `${label}${range}${days}${t(i.start_time, i.end_time)}`;
 }
 

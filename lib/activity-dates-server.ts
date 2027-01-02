@@ -1,5 +1,6 @@
 import seedData from '@/app/data/activities.json';
 import { supabaseAdmin } from '@/lib/supabase';
+import { allRows } from '@/lib/all-rows';
 import { summarize, seattleToday, type DateItem } from '@/lib/activity-dates';
 
 // Server-only: reads activity_dates with the service-role key.
@@ -14,15 +15,17 @@ export async function getDatesByActivity(activityIds?: string[]): Promise<Map<st
   const out = new Map<string, DateItem[]>();
   if (activityIds && activityIds.length === 0) return out;
 
-  let q = supabaseAdmin.from('activity_dates').select(DATE_FIELDS);
-  if (activityIds) q = q.in('activity_id', activityIds);
-  const { data, error } = await q;
+  const { data, error } = await allRows<DateRow>((from, to) => {
+    let q = supabaseAdmin.from('activity_dates').select(DATE_FIELDS);
+    if (activityIds) q = q.in('activity_id', activityIds);
+    return q.order('id').range(from, to);
+  });
   if (error) {
     // e.g. the migration hasn't been run yet — show no dates rather than fail the page.
     console.error('activity_dates read error:', error);
     return out;
   }
-  for (const row of (data ?? []) as DateRow[]) {
+  for (const row of data) {
     const { activity_id, ...item } = row;
     const list = out.get(activity_id) ?? [];
     list.push(item);

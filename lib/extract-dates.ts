@@ -287,7 +287,9 @@ Always answer by calling the record_schedule tool exactly once, even when there 
   input.items.forEach((raw, i) => {
     const v = validateItem(raw);
     if (typeof v === 'string') {
-      warnings.push(`Dropped AI item ${i + 1} (${v}).`);
+      // An entry without a usable date was left out. That says nothing about
+      // the ones we kept, so it's a note, not a doubt.
+      notes.push(`Left out entry ${i + 1}: ${v}.`);
     } else {
       items.push(v);
       yearInferred.push(!!(raw as { year_inferred?: unknown }).year_inferred);

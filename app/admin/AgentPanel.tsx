@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { seattleToday, type DateItem } from '@/lib/activity-dates';
-import { describeItem } from '@/lib/date-agent-logic';
+import { seattleToday } from '@/lib/activity-dates';
+import DatesInbox, { type AutoPublished, type Draft } from './DatesInbox';
 import DiscoveryPanel from './DiscoveryPanel';
 import SuggestionsInbox, { type Suggestion } from './SuggestionsInbox';
 
@@ -17,23 +17,13 @@ interface ListingStatus {
   checkedUrls: string[];
   dateCount: number;
 }
-interface Draft {
-  id: string;
-  activityId: string;
-  title: string;
-  business: string;
-  createdAt: string;
-  items: DateItem[];
-  warnings: string[];
-  reason: string | null;
-  sourceUrls: string[];
-  current: DateItem[];
-}
 interface Overview {
   listings: ListingStatus[];
   drafts: Draft[];
   suggestions: Suggestion[];
   autoAdded?: Suggestion[];
+  autoPublished?: AutoPublished[];
+  autoPublish?: boolean;
   aiConfigured: boolean;
   scheduleConfigured: boolean;
   jsReader?: boolean;
@@ -172,25 +162,6 @@ export default function AgentPanel({ onToast }: { onToast: (msg: string, ok: boo
     }
   }
 
-  async function act(kind: 'drafts' | 'suggestions', id: string, action: string, okMsg: string) {
-    setActing(id + action);
-    try {
-      const res = await fetch(`/api/admin/agent/${kind}/${id}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action }),
-      });
-      const r = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(r.error || 'Failed');
-      toastRef.current(okMsg, true);
-      load();
-    } catch (e) {
-      toastRef.current(e instanceof Error ? e.message : 'Failed', false);
-    } finally {
-      setActing(null);
-    }
-  }
-
   if (!data) {
     return <p className="text-text-muted text-sm py-10 text-center">{loading ? 'Loading…' : 'Could not load the agent.'}</p>;
   }
@@ -224,8 +195,8 @@ export default function AgentPanel({ onToast }: { onToast: (msg: string, ok: boo
       <div className={card}>
         <h2 className="font-display text-2xl font-light text-teal-800 mb-1">Date agent</h2>
         <p className="text-sm text-text-mid mb-4">
-          Visits each listing&apos;s website, reads its schedule pages, and publishes dates it can verify word-for-word
-          on the page. Anything uncertain lands in your inbox below. Re-checks automatically every day.
+          Visits each listing&apos;s website, reads its schedule pages, and publishes dates that pass every check in
+          &ldquo;Publish without asking&rdquo; below. Everything else waits for you. Re-checks automatically every day.
           <span className="block text-xs text-text-muted mt-1">
             JavaScript reader (for sites that only load in a browser): {data.jsReader ? 'on' : 'off — add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in Vercel to turn it on'}
           </span>
@@ -306,71 +277,16 @@ export default function AgentPanel({ onToast }: { onToast: (msg: string, ok: boo
         )}
       </div>
 
-      {/* Review inbox */}
-      <div className={card}>
-        <h3 className="text-sm font-semibold text-text-dark mb-3">Needs your review ({data.drafts.length})</h3>
-        {data.drafts.length === 0 ? (
-          <p className="text-sm text-text-muted">Nothing waiting. Verified dates were published automatically.</p>
-        ) : (
-          <div className="space-y-3">
-            {data.drafts.map((d) => (
-              <div key={d.id} className="border border-cream-700 rounded-xl p-4">
-                <p className="font-semibold text-text-dark">{d.title}</p>
-                <p className="text-xs text-text-muted mb-2">{d.business}</p>
-                {d.reason && <p className="text-sm text-gold-deep bg-warning-light rounded-lg px-3 py-2 mb-2">{d.reason}</p>}
-                {(() => {
-                  // The reason box already quotes the first doubt; don't repeat it.
-                  const extra = d.warnings.filter((w) => !d.reason?.includes(w));
-                  return extra.length > 0 ? (
-                    <ul className="list-disc pl-5 text-xs text-gold-deep mb-2">
-                      {extra.map((w, i) => <li key={i}>{w}</li>)}
-                    </ul>
-                  ) : null;
-                })()}
-                <div className="grid sm:grid-cols-2 gap-3 text-sm mb-3">
-                  <div>
-                    <p className="text-[11px] text-text-muted uppercase tracking-wider mb-1">Agent found</p>
-                    {d.items.length ? (
-                      <ul className="space-y-0.5">{d.items.map((i, k) => <li key={k} className="text-text-dark">{describeItem(i, today)}</li>)}</ul>
-                    ) : <p className="text-text-muted">No dates</p>}
-                  </div>
-                  <div>
-                    <p className="text-[11px] text-text-muted uppercase tracking-wider mb-1">Live now</p>
-                    {d.current.length ? (
-                      <ul className="space-y-0.5">{d.current.map((i, k) => <li key={k} className="text-text-mid">{describeItem(i, today)}</li>)}</ul>
-                    ) : <p className="text-text-muted">Nothing</p>}
-                  </div>
-                </div>
-                <p className="text-xs text-text-muted mb-3">
-                  Read from:{' '}
-                  {d.sourceUrls.map((u, i) => (
-                    <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="text-teal-700 underline break-all">
-                      {i ? ', ' : ''}{u.replace(/^https?:\/\//, '')}
-                    </a>
-                  ))}
-                </p>
-                <div className="flex flex-wrap gap-2 items-center">
-                  <button
-                    onClick={() => act('drafts', d.id, 'approve', `Published dates for ${d.title}`)}
-                    disabled={!!acting || d.items.length === 0}
-                    className="bg-teal-800 text-white rounded-full px-4 py-1.5 text-sm font-semibold hover:bg-teal-700 disabled:opacity-50"
-                  >
-                    {acting === d.id + 'approve' ? '…' : 'Approve & publish'}
-                  </button>
-                  <button
-                    onClick={() => act('drafts', d.id, 'dismiss', 'Dismissed')}
-                    disabled={!!acting}
-                    className="border border-cream-700 text-text-mid rounded-full px-4 py-1.5 text-sm hover:border-blue-grey-300 disabled:opacity-50"
-                  >
-                    Dismiss
-                  </button>
-                  <span className="text-xs text-blue-grey-300">To fix a date first, edit this listing in the Dates tab instead.</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      {/* Review inbox: Ready to approve / Needs a look (DatesInbox) */}
+      <DatesInbox
+        drafts={data.drafts}
+        autoPublished={data.autoPublished ?? []}
+        autoPublish={data.autoPublish !== false}
+        today={today}
+        disabled={running}
+        onToast={(m, ok) => toastRef.current(m, ok)}
+        reload={load}
+      />
 
       {/* Discovery agent: web searches by sport × area → Suggestions */}
       <DiscoveryPanel onNewSuggestions={load} />
