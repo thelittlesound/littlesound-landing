@@ -33,7 +33,8 @@ export async function sendEmailWithId(opts: EmailOptions): Promise<string | null
       headers: { 'api-key': BREVO_API_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         sender: { name: SENDER_NAME, email: TEAM_EMAIL },
-        to: [{ email: opts.to, name: opts.toName ?? '' }],
+        // No name is fine; a blank one makes Brevo refuse the whole email (2027-01-01).
+        to: [opts.toName?.trim() ? { email: opts.to, name: opts.toName.trim() } : { email: opts.to }],
         replyTo: { email: opts.replyTo ?? TEAM_EMAIL },
         subject: opts.subject,
         htmlContent: opts.html,
